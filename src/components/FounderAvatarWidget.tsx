@@ -115,7 +115,7 @@ export function FounderAvatarWidget({ onOpenConsultation }: FounderAvatarWidgetP
             <div className="flex items-center gap-3">
               <div className="relative h-12 w-12 rounded-full overflow-hidden ring-2 ring-[#FECE03] bg-[#FAF8F5] shrink-0">
                 <img
-                  src="/sanvika-avatar.png"
+                  src="./sanvika-avatar.png"
                   alt="Bantaram Sanvika — Co-Founder & Operations Lead"
                   className="h-full w-full object-cover object-top"
                 />
@@ -344,7 +344,7 @@ export function FounderAvatarWidget({ onOpenConsultation }: FounderAvatarWidgetP
 
           <div className="relative h-full w-full rounded-full overflow-hidden bg-[#FAF8F5] p-[2px]">
             <img
-              src="/sanvika-avatar.png"
+              src="./sanvika-avatar.png"
               alt="Bantaram Sanvika — Co-Founder, IDM Smart Tech"
               className="h-full w-full rounded-full object-cover object-top"
             />

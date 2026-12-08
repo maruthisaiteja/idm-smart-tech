@@ -35,7 +35,7 @@ export function BrandLogo({
         }`}
       >
         <img
-          src="/idm-logo.png"
+          src="./idm-logo.png"
           alt="IDM Smart Tech Logo"
           className="h-full w-full object-contain"
         />

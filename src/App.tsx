@@ -408,7 +408,7 @@ export function App() {
               <div className="idm-card overflow-hidden p-6 sm:p-7">
                 <div className="rounded-xl bg-[#FAF8F5] px-6 py-7 flex flex-col items-center text-center ring-1 ring-[#011D42]/10">
                   <img
-                    src="/idm-logo.png"
+                    src="./idm-logo.png"
                     alt="IDM Smart Tech Brand Emblem"
                     className="h-24 sm:h-28 w-auto object-contain"
                   />
@@ -779,7 +779,7 @@ export function App() {
                   {isSanvika ? (
                     <div className="h-16 w-16 rounded-full overflow-hidden shrink-0 outline outline-1 -outline-offset-1 outline-black/10 ring-2 ring-[#FECE03]">
                       <img
-                        src="/sanvika-avatar.png"
+                        src="./sanvika-avatar.png"
                         alt={leader.name}
                         className="h-full w-full object-cover object-top"
                       />
