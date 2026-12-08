@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
-import { X, ArrowUpRight } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { X, ArrowRight, MessageCircle } from 'lucide-react';
 import type { ProjectItem } from '../data/idmContent';
 import { GeometricEmblem } from './GeometricEmblem';
+import { gsap } from '../lib/gsapSetup';
 
 interface CaseStudyModalProps {
   project: ProjectItem | null;
@@ -14,96 +15,133 @@ export function CaseStudyModal({
   onClose,
   onRequestConsultation,
 }: CaseStudyModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (!project) return;
-    const handleKey = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    if (project) {
+      window.addEventListener('keydown', onKeyDown);
+      if (panelRef.current) {
+        gsap.fromTo(
+          panelRef.current,
+          { opacity: 0, y: 16, scale: 0.98 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'power3.out' }
+        );
+      }
+    }
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [project, onClose]);
 
   if (!project) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071330]/70 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#011D42]/65 backdrop-blur-sm p-4"
+      onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="case-study-title"
-      onClick={onClose}
     >
       <div
+        ref={panelRef}
         data-lenis-prevent
-        className="relative my-auto w-full max-w-[640px] max-h-[88dvh] overflow-y-auto border-2 border-[#0B1B42] border-t-4 border-t-[#F8D501] bg-white p-6 sm:p-10 text-[#0B1B42] shadow-2xl"
+        className="relative w-full max-w-2xl rounded-xl bg-white p-6 sm:p-9 shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-6">
+        <div className="flex items-start justify-between gap-4 border-b border-[#011D42]/12 pb-5">
           <div className="flex items-center gap-3.5">
-            <GeometricEmblem emblem={project.emblem} className="w-6 h-6 text-[#0B1B42]" />
-            <span className="font-mono text-[10.5px] tracking-[0.18em] uppercase bg-[#F8D501] text-[#0B1B42] font-bold px-2.5 py-0.5">
-              {project.category} · {project.industry}
-            </span>
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#011D42] text-[#FECE03]">
+              <GeometricEmblem emblem={project.emblem} className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-[12.5px] font-sans text-[#132B5E] font-bold">
+                <span>{project.industry}</span>
+                <span>·</span>
+                <span className="rounded-md bg-[#FFF5BE] text-[#011D42] px-2.5 py-0.5 font-extrabold">
+                  {project.category}
+                </span>
+              </div>
+              <h3
+                id="case-study-title"
+                className="font-serif text-[26px] sm:text-[30px] leading-tight text-[#011D42] font-bold mt-1"
+              >
+                {project.name}
+              </h3>
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="Close case study"
-            className="flex h-10 w-10 items-center justify-center border-2 border-[#0B1B42]/20 text-[#0B1B42] transition-colors hover:border-[#0B1B42] hover:bg-[#0B1B42] hover:text-[#F8D501] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1B42]"
+            className="idm-press inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#F3EFE8] hover:bg-[#011D42] text-[#011D42] hover:text-[#FECE03] transition-[background-color,color,transform] duration-150"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
           </button>
         </div>
 
-        <h3
-          id="case-study-title"
-          className="mt-6 font-serif text-[32px] font-bold leading-[1.15] text-[#0B1B42]"
-        >
-          {project.name}
-        </h3>
-        <p className="mt-1.5 text-[13.5px] text-[#162E68] font-semibold">{project.stack}</p>
-
-        <p className="mt-6 text-[15px] leading-[1.75] text-[#0F2352] font-medium">{project.summary}</p>
-
-        <div className="mt-8 grid grid-cols-3 border-y-2 border-[#0B1B42]/20 divide-x divide-[#0B1B42]/20">
-          {project.outcomes.map((outcome) => (
-            <div key={outcome.label} className="py-5 pr-4 first:pl-0 pl-4">
-              <div className="font-serif text-[26px] sm:text-[30px] leading-none text-[#0B1B42] font-bold tabular-nums">
-                {outcome.value}
+        {/* Metrics */}
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          {project.outcomes.map((item, idx) => (
+            <div key={idx} className="rounded-lg bg-[#011D42] p-4 text-white">
+              <div className="font-serif text-[26px] font-bold text-[#FECE03] leading-none tabular-nums">
+                {item.value}
               </div>
-              <div className="mt-2 font-mono text-[10px] tracking-[0.14em] uppercase text-[#162E68] font-bold">
-                {outcome.label}
+              <div className="mt-2 font-sans text-[12px] uppercase tracking-wider text-[#FAF8F5] font-semibold">
+                {item.label}
               </div>
             </div>
           ))}
         </div>
 
+        <p className="mt-6 text-[15px] leading-[1.7] text-[#132B5E] font-medium">
+          {project.summary}
+        </p>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FAF8F5] px-4 py-3 text-[13px] font-sans text-[#011D42] border border-[#011D42]/10">
+          <span className="text-[#132B5E] font-bold uppercase tracking-wider text-[12px]">
+            Delivered Stack
+          </span>
+          <span className="font-bold">{project.stack}</span>
+        </div>
+
         {project.testimonial && (
-          <blockquote className="mt-7 bg-[#FFFDF0] p-6 border-2 border-[#F8D501]">
-            <p className="font-serif text-[17px] leading-[1.5] text-[#0B1B42] font-medium">
-              “{project.testimonial.quote}”
+          <blockquote className="mt-5 rounded-lg bg-[#FFFBEB] p-5 ring-1 ring-[#FECE03]/80">
+            <p className="font-serif italic text-[17.5px] leading-[1.55] text-[#011D42] font-semibold">
+              &ldquo;{project.testimonial.quote}&rdquo;
             </p>
-            <footer className="mt-3 font-mono text-[10px] tracking-[0.16em] uppercase text-[#162E68] font-bold">
-              {project.testimonial.author} — {project.testimonial.role}
+            <footer className="mt-3 text-[12.5px] font-sans uppercase tracking-wider text-[#132B5E] font-bold">
+              {project.testimonial.author} · {project.testimonial.role}
             </footer>
           </blockquote>
         )}
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-7 flex flex-wrap items-center justify-end gap-3 pt-5 border-t border-[#011D42]/12">
+          <a
+            href={`https://wa.me/918519837818?text=${encodeURIComponent(
+              `Hi IDM Smart Tech, I saw the ${project.name} case study and want similar results.`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="idm-press inline-flex items-center gap-2 rounded-md bg-[#FAF8F5] hover:bg-[#FFF5BE] text-[#011D42] pl-3.5 pr-4 py-3 text-[13.5px] font-bold ring-1 ring-[#011D42]/15 transition-[background-color,transform] duration-150"
+          >
+            <MessageCircle className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+            <span>Discuss on WhatsApp</span>
+          </a>
+
           <button
             type="button"
-            onClick={() => onRequestConsultation(project.name)}
-            className="inline-flex items-center gap-2 border-2 border-[#0B1B42] bg-[#0B1B42] px-6 py-3.5 font-mono text-[10.5px] tracking-[0.16em] uppercase text-[#F8D501] font-extrabold transition-colors hover:bg-[#F8D501] hover:text-[#0B1B42] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1B42]"
+            onClick={() => {
+              const name = project.name;
+              onClose();
+              onRequestConsultation(name);
+            }}
+            className="idm-press inline-flex items-center gap-1.5 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03] pl-4 pr-3.5 py-3 text-[13.5px] font-bold transition-[background-color,transform] duration-150"
           >
-            <span>Request Similar Roadmap</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="font-mono text-[10.5px] tracking-[0.16em] uppercase text-[#0B1B42] font-bold transition-colors hover:underline py-2"
-          >
-            Back to work
+            <span>Book Similar Project</span>
+            <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
           </button>
         </div>
       </div>

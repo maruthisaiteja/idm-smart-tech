@@ -9,13 +9,14 @@ export type EmblemKey =
   | 'vasundhana'
   | 'montra';
 
+export type WorkFilterGroup = 'all' | 'local' | 'paid' | 'build';
+
 export interface StatItem {
   value: string;
   label: string;
 }
 
 export interface MissionPillar {
-  index: string;
   title: string;
   description: string;
 }
@@ -25,8 +26,11 @@ export interface ProjectItem {
   emblem: EmblemKey;
   name: string;
   subtitle: string;
+  shortImpact: string;
   metricBadge: string;
   category: string;
+  filterGroup: Exclude<WorkFilterGroup, 'all'>;
+  featured?: boolean;
   industry: string;
   stack: string;
   summary: string;
@@ -39,8 +43,8 @@ export interface ProjectItem {
 }
 
 export interface ApproachStep {
-  kicker: string;
   title: string;
+  timing: string;
   description: string;
 }
 
@@ -50,8 +54,7 @@ export interface GmbServiceItem {
   priceInr: string;
   numericPrice: number;
   tat: string;
-  badge: string;
-  description: string;
+  shortOutcome: string;
   deliverables: string[];
   whatsappMessage: string;
 }
@@ -62,10 +65,23 @@ export interface GrowthPackageItem {
   priceInr: string;
   billingPeriod: string;
   isPopular?: boolean;
-  summary: string;
-  idealFor: string;
-  features: string[];
+  targetFit: string;
+  highlights: string[];
+  extraDeliverables: string[];
   whatsappMessage: string;
+}
+
+export interface GrowthFinderOption {
+  id: string;
+  label: string;
+  shortTag: string;
+  recommendedTitle: string;
+  priceInr: string;
+  timeline: string;
+  outcomeSummary: string;
+  proofBullets: string[];
+  whatsappMessage: string;
+  consultationTopic: string;
 }
 
 export interface AgencyComparisonItem {
@@ -78,7 +94,6 @@ export interface FaqItem {
   id: string;
   question: string;
   answer: string;
-  category?: string;
 }
 
 export interface LeaderItem {
@@ -89,36 +104,36 @@ export interface LeaderItem {
 
 export const SITE_INFO = {
   brand: 'IDM Smart Tech',
-  kicker: 'IDM SMART TECH — DIGITAL MARKETING & TECHNOLOGY AGENCY',
   heroLead:
-    'IDM Smart Tech is a full-service digital marketing and technology agency. We partner with ambitious businesses to generate qualified leads, build conversion-focused websites and apps, and scale measurable growth with AI automation.',
+    'We help ambitious Indian & global brands dominate Google Maps, scale qualified leads, and ship fast web, mobile, and AI systems.',
   email: 'info@idmsmarttech.com',
   phoneDisplay: '+91 85198 37818',
   phoneHref: 'tel:+918519837818',
-  whatsappHref: 'https://wa.me/918519837818?text=Hi%20IDM%20Smart%20Tech%2C%20I%20would%20like%20to%20discuss%20a%20project',
+  whatsappHref:
+    'https://wa.me/918519837818?text=Hi%20IDM%20Smart%20Tech%2C%20I%20would%20like%20to%20discuss%20a%20project',
   addressShortLine1: 'Shamshabad, Hyderabad',
-  addressShortLine2: 'Madhura Nagar · Telangana 501218',
+  addressShortLine2: 'Madhura Nagar, Telangana 501218',
   addressFull:
     'First Floor, 23-98/A, beside Sri Sai Jyothsna Mess, Madhura Nagar, Shamshabad, Hyderabad, Telangana 501218',
   googleMapsUrl:
     'https://maps.google.com/maps?q=IDM%20Smart%20Tech%20-%20Google%20My%20Business%20Expert%20,%20Local%20SEO%20Expert%20in%20Hyderabad',
-  businessHours: 'Mon – Sat: 9:00 AM – 7:00 PM IST',
-  responseSla: 'We reply within 4 business hours.',
+  businessHours: 'Mon – Sat · 9:00 AM – 7:00 PM IST',
+  responseSla: 'Replies within 4 business hours',
   founderName: 'Raghavendra Goud',
-  founderTitle: 'Founder & Lead Strategist, IDM Smart Tech',
+  founderTitle: 'Founder & Lead Strategist',
   coFounderName: 'Bantaram Sanvika',
-  coFounderTitle: 'Co-Founder & Operations Lead, IDM Smart Tech',
-  ratingScore: '4.9★',
+  coFounderTitle: 'Co-Founder & Operations Lead',
+  ratingScore: '4.9',
   reviewCount: '200+ Verified Reviews',
   founderQuote:
     '“We combine strategy, design, engineering, and AI to move business metrics — never vanity ones.”',
 };
 
 export const HERO_STATS: StatItem[] = [
-  { value: '500+', label: 'PROJECTS DELIVERED' },
-  { value: '320%', label: 'AVG. ROI UPLIFT' },
-  { value: '180+', label: 'HAPPY CLIENTS' },
-  { value: '12+', label: 'YEARS OF CRAFT' },
+  { value: '500+', label: 'Projects Delivered' },
+  { value: '320%', label: 'Avg. ROI Uplift' },
+  { value: '180+', label: 'Active Clients' },
+  { value: '12+ yrs', label: 'Operator Craft' },
 ];
 
 export const CLIENT_STRIP_ROW_1: { id: string; name: string; emblem: EmblemKey }[] = [
@@ -135,33 +150,88 @@ export const CLIENT_STRIP_ROW_2: { id: string; name: string; emblem: EmblemKey }
   { id: 'montra-electric', name: 'Montra Electric', emblem: 'montra' },
 ];
 
+export const GROWTH_FINDER_OPTIONS: GrowthFinderOption[] = [
+  {
+    id: 'suspended',
+    label: 'GMB Suspended',
+    shortTag: 'Recovery',
+    recommendedTitle: 'GMB Profile Reinstatement',
+    priceInr: '₹2,999',
+    timeline: '3–5 Business Days',
+    outcomeSummary:
+      'Forensic policy cleanup, document dossier prep, and direct appeal escalation to restore suspended listings cleanly.',
+    proofBullets: ['Policy violation audit', 'Official appeal filing', 'Rank protection shield'],
+    whatsappMessage:
+      'Hi IDM Smart Tech, my Google Business Profile is suspended. I need Reinstatement support (₹2,999).',
+    consultationTopic: 'GMB Profile Reinstatement',
+  },
+  {
+    id: 'verification',
+    label: 'Stuck Video Verify',
+    shortTag: 'Fast Fix',
+    recommendedTitle: 'GMB Video Verification',
+    priceInr: '₹2,999',
+    timeline: '24–48 Hours',
+    outcomeSummary:
+      'Pre-shoot signage check and live recording guidance aligned with Google’s 2026 verification checklist.',
+    proofBullets: ['1-on-1 rehearsal call', 'Proof & signage check', 'Re-attempt guarantee'],
+    whatsappMessage:
+      'Hi IDM Smart Tech, I need urgent assistance with GMB Video Verification (₹2,999).',
+    consultationTopic: 'GMB Video Verification',
+  },
+  {
+    id: 'map-rank',
+    label: 'Missing Top 3 Maps',
+    shortTag: 'Monthly SEO',
+    recommendedTitle: 'Growth Accelerator Plan',
+    priceInr: '₹6,999 / mo',
+    timeline: 'Top 3 Push in 30–60 Days',
+    outcomeSummary:
+      '13x13 geo-grid keyword expansion, 30 verified citations monthly, and automated Google review velocity.',
+    proofBullets: ['13x13 geo-grid tracking', '30 monthly citations', 'Review flow setup'],
+    whatsappMessage:
+      'Hi IDM Smart Tech, I want to rank in Top 3 Maps with Growth Accelerator (₹6,999/mo).',
+    consultationTopic: 'Growth Accelerator Plan',
+  },
+  {
+    id: 'scale-leads',
+    label: 'Need 3x Inbound Leads',
+    shortTag: 'Full Stack',
+    recommendedTitle: 'Pro Plan — Growth & Leads',
+    priceInr: '₹16,999 / mo',
+    timeline: 'Live Funnel in 7 Days',
+    outcomeSummary:
+      'Maps dominance combined with Google & Meta Ads, landing page CRO, and instant WhatsApp lead routing.',
+    proofBullets: ['Google + Meta Ad mgmt', 'Landing page CRO', 'WhatsApp lead automation'],
+    whatsappMessage:
+      'Hi IDM Smart Tech, I want to scale qualified leads with Pro Plan (₹16,999/mo).',
+    consultationTopic: 'Pro Plan Growth & Leads',
+  },
+];
+
 export const MISSION_INTRO =
-  'We started IDM Smart Tech because too many businesses were paying for activity instead of outcomes. Based in Hyderabad and serving ambitious teams worldwide, we combine seasoned strategists with in-house design, engineering, and AI to turn technology and marketing into predictable growth.';
+  'Businesses pay agencies for activity when they need revenue. Based in Hyderabad and serving teams worldwide, senior strategists and engineers ship work under one roof.';
 
 export const MISSION_PILLARS: MissionPillar[] = [
   {
-    index: '01',
     title: 'ROI before vanity',
     description:
-      'Every deliverable is tied to a revenue metric — not a vanity chart. We begin with your acquisition funnel and let every creative and engineering decision answer to it.',
+      'Every campaign answers to qualified calls, showroom visits, and closed pipeline — never impressions.',
   },
   {
-    index: '02',
     title: 'Senior operators only',
     description:
-      'You work directly with experienced strategists, designers, and engineers — never juniors on autopilot. Built on ownership, craft, transparency, and momentum.',
+      'Work directly with experienced strategists and engineers — zero junior account handoffs.',
   },
   {
-    index: '03',
     title: 'Full stack under one roof',
     description:
-      'SEO & Local SEO, Google and Meta Ads, high-converting websites, Flutter apps, custom CRM/ERP software, and AI workflow automation delivered by one cohesive team.',
+      'Local SEO, Google & Meta Ads, Next.js sites, Flutter apps, CRM/ERP, and AI automation shipped together.',
   },
   {
-    index: '04',
     title: 'Transparent reporting',
     description:
-      'Live KPI dashboards plus weekly executive summaries — no jargon, no black boxes. Google and Meta certified, backed by 200+ five-star reviews and 98% client retention.',
+      'Live KPI dashboards and plain-English weekly scorecards backed by 200+ five-star client reviews.',
   },
 ];
 
@@ -170,11 +240,14 @@ export const SELECTED_WORK: ProjectItem[] = [
     id: 'aureon-health',
     emblem: 'aureon',
     name: 'Aureon Health',
-    subtitle: 'Healthcare · Next.js & Content SEO',
-    metricBadge: '+240% LEADS',
-    category: 'WEBSITE & SEO',
+    subtitle: 'Healthcare',
+    shortImpact: '34 page-one clinical keywords driving +240% qualified patient leads.',
+    metricBadge: '+240% Leads',
+    category: 'Website & SEO',
+    filterGroup: 'build',
+    featured: true,
     industry: 'Healthcare',
-    stack: 'Next.js · CMS · Technical SEO',
+    stack: 'Next.js · Technical SEO · CMS',
     summary:
       'Rebuilt the digital platform from the ground up, launched a 90-day commercial content engine, and captured first-page rankings across 34 high-intent clinical search terms.',
     outcomes: [
@@ -184,7 +257,7 @@ export const SELECTED_WORK: ProjectItem[] = [
     ],
     testimonial: {
       quote:
-        'We went from invisible to page one on our commercial terms. Traffic and, more importantly, qualified leads followed.',
+        'We went from invisible to page one on our commercial terms. Traffic and qualified leads followed.',
       author: 'Rahul Menon',
       role: 'Founder, Aureon Health',
     },
@@ -193,13 +266,16 @@ export const SELECTED_WORK: ProjectItem[] = [
     id: 'nordlys-retail',
     emblem: 'nordlys',
     name: 'Nordlys Retail',
-    subtitle: 'Omnichannel Retail · Google & Meta',
-    metricBadge: '5.2X ROAS',
-    category: 'PAID MEDIA',
+    subtitle: 'Omnichannel Retail',
+    shortImpact: 'Server-side tracking & creative sprints scaled spend to 5.2x ROAS.',
+    metricBadge: '5.2x ROAS',
+    category: 'Paid Media',
+    filterGroup: 'paid',
+    featured: true,
     industry: 'Retail',
     stack: 'Google Ads · Meta Ads · GA4',
     summary:
-      'Rebuilt server-side conversion tracking, restructured Google and Meta acquisition funnels, and launched weekly creative sprints — scaling spend from ₹4L/mo to ₹22L/mo profitably.',
+      'Rebuilt server-side conversion tracking, restructured Google and Meta acquisition funnels, and launched weekly creative sprints — scaling spend profitably.',
     outcomes: [
       { value: '5.2x', label: 'Blended ROAS' },
       { value: '-38%', label: 'Customer Acquisition Cost' },
@@ -207,7 +283,7 @@ export const SELECTED_WORK: ProjectItem[] = [
     ],
     testimonial: {
       quote:
-        "In 90 days IDM 3x'd our revenue. The team behaves like an in-house growth squad — sharp, fast, and always accountable.",
+        "In 90 days IDM 3x'd our revenue. The team behaves like an in-house growth squad — sharp and accountable.",
       author: 'Ananya Rao',
       role: 'CMO, Nordlys Retail',
     },
@@ -216,13 +292,16 @@ export const SELECTED_WORK: ProjectItem[] = [
     id: 'meridian-realty',
     emblem: 'meridian',
     name: 'Meridian Realty',
-    subtitle: 'Real Estate · Local Pack & GBP',
-    metricBadge: '#1 IN 12 AREAS',
-    category: 'LOCAL SEO',
+    subtitle: 'Real Estate',
+    shortImpact: 'Owned Top 3 Google Maps pack across 12 key residential zones.',
+    metricBadge: '#1 in 12 Areas',
+    category: 'Local SEO',
+    filterGroup: 'local',
+    featured: true,
     industry: 'Real Estate',
-    stack: 'Local SEO · Google Business Profile · Review Automation',
+    stack: 'Local SEO · Google Business Profile · Reviews',
     summary:
-      'Engineered 12 dedicated neighbourhood landing pages, complete Google Business Profile optimization, and automated review workflows to own the local 3-pack across 12 key zones.',
+      'Engineered 12 dedicated neighbourhood landing pages, complete Google Business Profile optimization, and automated review workflows to own the local 3-pack.',
     outcomes: [
       { value: '+287%', label: 'Google Maps Calls' },
       { value: '+412', label: 'Verified Reviews' },
@@ -230,7 +309,7 @@ export const SELECTED_WORK: ProjectItem[] = [
     ],
     testimonial: {
       quote:
-        "Local SEO used to feel mysterious. Now it feels like a predictable pipeline. Best growth partner we've worked with.",
+        'Local SEO used to feel mysterious. Now it feels like a predictable pipeline.',
       author: 'Vikram Iyer',
       role: 'CEO, Meridian Realty',
     },
@@ -239,70 +318,41 @@ export const SELECTED_WORK: ProjectItem[] = [
     id: 'solstice-erp',
     emblem: 'solstice',
     name: 'Solstice ERP',
-    subtitle: 'Manufacturing · React & Node',
-    metricBadge: '40% SAVED',
+    subtitle: 'Manufacturing',
+    shortImpact: 'Replaced 5 manual spreadsheets across 6 factory units in 90 days.',
+    metricBadge: '-40% Ops Time',
     category: 'CRM & ERP',
+    filterGroup: 'build',
+    featured: true,
     industry: 'Manufacturing',
     stack: 'React · Node.js · Custom ERP',
     summary:
-      'Architected and deployed a tailored ERP platform replacing five disconnected spreadsheets and two legacy tools across six factory units — rolled out in 90 days with rapid team adoption.',
+      'Architected and deployed a tailored ERP platform replacing five disconnected spreadsheets and two legacy tools across six factory units.',
     outcomes: [
       { value: '-40%', label: 'Operations Time' },
-      { value: '94%', label: 'Team Adoption in 6 Weeks' },
+      { value: '94%', label: 'Team Adoption' },
       { value: '+31', label: 'Internal NPS' },
     ],
     testimonial: {
-      quote:
-        'Live operational visibility replaced hours of manual reporting every morning.',
+      quote: 'Live operational visibility replaced hours of manual reporting every morning.',
       author: 'Sana Kapoor',
       role: 'COO, Solstice',
     },
   },
   {
-    id: 'kintaro-foods',
-    emblem: 'kintaro',
-    name: 'Kintaro Foods',
-    subtitle: 'Hospitality · Identity & Video',
-    metricBadge: '3X RECALL',
-    category: 'BRANDING',
-    industry: 'Restaurants & Hospitality',
-    stack: 'Brand System · Video Production · Social Creative',
-    summary:
-      'Crafted a cohesive visual identity, packaging guidelines, and short-form motion video library built to elevate brand recall and drive repeat dining and delivery orders.',
-    outcomes: [
-      { value: '3x', label: 'Brand Recall' },
-      { value: '100%', label: 'Unified Brand System' },
-      { value: '24/7', label: 'Creative Operations' },
-    ],
-  },
-  {
-    id: 'halcyon-app',
-    emblem: 'halcyon',
-    name: 'Halcyon App',
-    subtitle: 'Wellness · Flutter Mobile App',
-    metricBadge: '120K INSTALLS',
-    category: 'MOBILE APPS',
-    industry: 'Wellness',
-    stack: 'Flutter · iOS · Android · Firebase',
-    summary:
-      'Designed and engineered a cross-platform iOS and Android wellness application with smooth onboarding, push engagement loops, and analytics instrumentation.',
-    outcomes: [
-      { value: '120k+', label: 'App Installs' },
-      { value: '4.8★', label: 'Store Rating' },
-      { value: '99.9%', label: 'Crash-Free Sessions' },
-    ],
-  },
-  {
     id: 'kamakshi-ev',
     emblem: 'kamakshi',
     name: 'Kamakshi EV Motors',
-    subtitle: 'EV Mobility · Showroom Lead Engine',
-    metricBadge: 'HYDERABAD',
-    category: 'PERFORMANCE',
+    subtitle: 'EV Mobility · Hyderabad',
+    shortImpact: 'Turned regional EV search intent into daily showroom test-ride bookings.',
+    metricBadge: 'Local #1 Pack',
+    category: 'Performance & GBP',
+    filterGroup: 'local',
+    featured: true,
     industry: 'Electric Vehicles',
     stack: 'Google Ads · Meta Lead Forms · Local SEO',
     summary:
-      'Built a hyper-local performance marketing and Google Business Profile acquisition engine turning regional EV search intent into qualified test-ride bookings and showroom walk-ins.',
+      'Built a hyper-local performance marketing and Google Business Profile acquisition engine turning regional EV search intent into showroom walk-ins.',
     outcomes: [
       { value: 'Local #1', label: 'Maps Pack Visibility' },
       { value: 'Full-Funnel', label: 'Lead Attribution' },
@@ -310,59 +360,105 @@ export const SELECTED_WORK: ProjectItem[] = [
     ],
   },
   {
-    id: 'vasundhana-hospital',
-    emblem: 'vasundhana',
-    name: 'Vasundhana Hospital',
-    subtitle: 'Fertility & Speciality Healthcare',
-    metricBadge: 'HEALTHCARE',
-    category: 'GBP & LOCAL SEO',
-    industry: 'Healthcare',
-    stack: 'Google Business Profile · Technical SEO · Reputation',
-    summary:
-      'Elevated clinical search visibility and Google Maps authority for speciality care departments through structured medical content, local citations, and patient review workflows.',
-    outcomes: [
-      { value: 'Top 3', label: 'Regional Map Pack' },
-      { value: 'Organic', label: 'Patient Appointment Growth' },
-      { value: 'Weekly', label: 'KPI Dashboards' },
-    ],
-  },
-  {
     id: 'montra-electric',
     emblem: 'montra',
     name: 'Montra Electric',
-    subtitle: 'Electric Mobility · Digital Growth',
-    metricBadge: 'AUTOMOTIVE',
-    category: 'CAMPAIGN',
+    subtitle: 'Commercial EV Mobility',
+    shortImpact: 'High-converting dealer funnel with instant WhatsApp lead routing.',
+    metricBadge: 'Multi-Channel',
+    category: 'Paid Acquisition',
+    filterGroup: 'paid',
+    featured: true,
     industry: 'Automotive & EV',
     stack: 'Paid Media · Landing Pages · AI Automation',
     summary:
-      'Paired high-converting campaign landing experiences with targeted regional paid media and WhatsApp inquiry automation to accelerate commercial EV dealer inquiries.',
+      'Paired conversion landing experiences with regional paid media and WhatsApp inquiry automation to accelerate commercial EV dealer inquiries.',
     outcomes: [
       { value: 'Multi-Channel', label: 'Paid Acquisition' },
-      { value: 'Automated', label: 'WhatsApp Lead Qualification' },
+      { value: 'Automated', label: 'WhatsApp Qualification' },
       { value: 'Live', label: 'Funnel Analytics' },
+    ],
+  },
+  {
+    id: 'kintaro-foods',
+    emblem: 'kintaro',
+    name: 'Kintaro Foods',
+    subtitle: 'Hospitality',
+    shortImpact: 'Unified packaging, motion video library, and direct order brand recall.',
+    metricBadge: '3x Recall',
+    category: 'Brand & Creative',
+    filterGroup: 'paid',
+    featured: false,
+    industry: 'Restaurants & Hospitality',
+    stack: 'Brand System · Video · Social Creative',
+    summary:
+      'Crafted a cohesive visual identity, packaging guidelines, and short-form motion video library built to drive repeat dining and delivery orders.',
+    outcomes: [
+      { value: '3x', label: 'Brand Recall' },
+      { value: '100%', label: 'Unified System' },
+      { value: '24/7', label: 'Creative Ops' },
+    ],
+  },
+  {
+    id: 'halcyon-app',
+    emblem: 'halcyon',
+    name: 'Halcyon App',
+    subtitle: 'Wellness Mobile App',
+    shortImpact: 'Shipped Flutter iOS & Android app scaling to 120k+ active installs.',
+    metricBadge: '120k+ Installs',
+    category: 'Mobile App',
+    filterGroup: 'build',
+    featured: false,
+    industry: 'Wellness',
+    stack: 'Flutter · iOS · Android · Firebase',
+    summary:
+      'Designed and engineered a cross-platform iOS and Android wellness application with smooth onboarding and push engagement loops.',
+    outcomes: [
+      { value: '120k+', label: 'App Installs' },
+      { value: '4.8★', label: 'Store Rating' },
+      { value: '99.9%', label: 'Crash-Free' },
+    ],
+  },
+  {
+    id: 'vasundhana-hospital',
+    emblem: 'vasundhana',
+    name: 'Vasundhana Hospital',
+    subtitle: 'Speciality Healthcare',
+    shortImpact: 'Lifted specialty clinic departments into Top 3 Google Maps pack.',
+    metricBadge: 'Top 3 Maps',
+    category: 'GBP & Local SEO',
+    filterGroup: 'local',
+    featured: false,
+    industry: 'Healthcare',
+    stack: 'Google Business Profile · Technical SEO · Reviews',
+    summary:
+      'Elevated clinical search visibility and Google Maps authority for speciality care departments through medical schema and patient review workflows.',
+    outcomes: [
+      { value: 'Top 3', label: 'Regional Map Pack' },
+      { value: 'Organic', label: 'Appointment Growth' },
+      { value: 'Weekly', label: 'KPI Dashboards' },
     ],
   },
 ];
 
 export const APPROACH_STEPS: ApproachStep[] = [
   {
-    kicker: 'STRATEGY',
-    title: 'Research & roadmaps',
+    title: 'Research & Roadmaps',
+    timing: 'Week 1',
     description:
-      'Every engagement begins with a deep-dive workshop and funnel audit — mapping high-intent SEO, paid media, software architecture, and AI automation to concrete revenue milestones.',
+      'Funnel audit mapping high-intent SEO, paid media, custom tech, and AI automation to clear targets.',
   },
   {
-    kicker: 'EXECUTE',
-    title: 'Design & engineering',
+    title: 'Design & Engineering',
+    timing: 'Weeks 2–4',
     description:
-      'Conversion-focused websites, Flutter and React Native apps, custom CRM and ERP platforms, brand systems, and WhatsApp AI workflows built cleanly by our senior in-house team.',
+      'Conversion websites, Flutter apps, CRM systems, and WhatsApp lead flows built cleanly in-house.',
   },
   {
-    kicker: 'LAUNCH & OPTIMIZE',
-    title: 'Scale & compound',
+    title: 'Scale & Compound',
+    timing: 'Ongoing',
     description:
-      'Coordinated deployment with QA, GA4, and live KPI dashboards baked in — followed by weekly experimentation across creative, bids, and search to compound measurable growth.',
+      'Live GA4 & Maps KPIs verified weekly with continuous bid, creative, and ranking optimization.',
   },
 ];
 
@@ -373,14 +469,13 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
     priceInr: '₹2,999',
     numericPrice: 2999,
     tat: '24–48 Hours',
-    badge: 'RAPID APPROVAL',
-    description:
-      'End-to-end guidance and live preparation adhering to Google’s stringent 2026 video verification guidelines.',
+    shortOutcome:
+      'Live recording rehearsal and pre-audit tailored to Google’s 2026 verification rules.',
     deliverables: [
       'Live recording rehearsal & pre-audit',
-      'Signage, equipment & registration proof check',
-      '100% compliant video capture & submission',
-      'Fast-track resolution or re-attempt guarantee',
+      'Signage, equipment & proof readiness check',
+      'Compliant capture & clean submission',
+      'Fast-track re-attempt guarantee',
     ],
     whatsappMessage:
       'Hi IDM Smart Tech, I need urgent assistance with GMB Video Verification (₹2,999).',
@@ -391,14 +486,13 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
     priceInr: '₹2,999',
     numericPrice: 2999,
     tat: '3–5 Business Days',
-    badge: 'SUSPENSION RECOVERY',
-    description:
-      'Root-cause forensic audit and official appeal filing for suspended, disabled, or soft-banned listings.',
+    shortOutcome:
+      'Forensic suspension cleanup, evidence dossier assembly, and official appeal filing.',
     deliverables: [
-      'Google Policy violation diagnostic audit',
-      'Government proof & business license dossier assembly',
-      'Direct specialist appeal filing & case escalation',
-      'Listing restoration & rank protection safeguard',
+      'Google policy violation diagnostic',
+      'Business proof & license dossier prep',
+      'Specialist appeal filing & escalation',
+      'Listing restoration & rank safeguard',
     ],
     whatsappMessage:
       'Hi IDM Smart Tech, my Google Business Profile is suspended. I need Reinstatement support (₹2,999).',
@@ -409,14 +503,13 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
     priceInr: '₹4,000',
     numericPrice: 4000,
     tat: '3–7 Business Days',
-    badge: 'FOUNDATION SETUP',
-    description:
-      'Complete, search-optimized Google Business Profile creation engineered for immediate regional visibility.',
+    shortOutcome:
+      'Search-engineered Google Business Profile creation built to index cleanly in local packs.',
     deliverables: [
-      'Primary & secondary category precision mapping',
-      'Geo-tagged high-res photography suite upload',
-      'NAP consistency across essential business indexes',
-      'Guided verification pathway until live status',
+      'Primary & secondary category mapping',
+      'Geo-tagged photo suite optimization',
+      'Core directory NAP synchronization',
+      'Guided verification to live status',
     ],
     whatsappMessage:
       'Hi IDM Smart Tech, I want to create and optimize a New Google Business Profile (₹4,000).',
@@ -427,14 +520,13 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
     priceInr: '₹2,999',
     numericPrice: 2999,
     tat: '24–72 Hours',
-    badge: 'ALGORITHM FIX',
-    description:
-      'Fix phone numbers stuck in indefinite "Under Review" or rejected by Google’s automated verification algorithms.',
+    shortOutcome:
+      'Unstick phone numbers trapped in endless review or rejected by Google’s filters.',
     deliverables: [
-      'Rejection cause analysis & web schema synchronization',
-      'Telecom proof & regional directory cross-referencing',
-      'Google merchant support manual ticket escalation',
-      'Live calling capability verified on Google Maps',
+      'Schema & rejection cause diagnosis',
+      'Telecom & directory cross-verification',
+      'Manual Google support escalation',
+      'Live click-to-call verification on Maps',
     ],
     whatsappMessage:
       'Hi IDM Smart Tech, my phone number is stuck under review on GMB. I need the Number Update fix (₹2,999).',
@@ -447,16 +539,16 @@ export const GROWTH_PACKAGES: GrowthPackageItem[] = [
     name: 'Starter Local Plan',
     priceInr: '₹4,999',
     billingPeriod: '/ month',
-    summary:
-      'Essential local optimization for single-location businesses entering the Google Maps ecosystem.',
-    idealFor: 'Clinics, retail shops, standalone salons & local trade professionals.',
-    features: [
-      '1 Google Business Profile full audit & weekly maintenance',
-      '15 High-DA Local Citations & Directory Listings / mo',
-      '2 Geo-tagged photo updates & promotional posts / wk',
-      'Review response templates & review velocity playbook',
-      'Monthly Maps ranking movement report',
-      'WhatsApp & Email support (24-hour SLA)',
+    targetFit: 'Clinics, retail shops & solo practitioners',
+    highlights: [
+      'Weekly GBP optimization & profile care',
+      '15 Verified local citations / month',
+      '2 Geo-tagged posts & offer updates / week',
+    ],
+    extraDeliverables: [
+      'Review response templates & velocity playbook',
+      'Monthly Google Maps ranking movement report',
+      'WhatsApp & email support (24-hr SLA)',
     ],
     whatsappMessage:
       'Hi IDM Smart Tech, I want to start with the Starter Local Plan (₹4,999/mo).',
@@ -466,16 +558,15 @@ export const GROWTH_PACKAGES: GrowthPackageItem[] = [
     name: 'Growth Accelerator',
     priceInr: '₹6,999',
     billingPeriod: '/ month',
-    summary:
-      'Aggressive geo-expansion designed to break through the Top 3 Map Pack in competitive local zones.',
-    idealFor: 'Growing dental clinics, institutes, multi-unit practices & diagnostic labs.',
-    features: [
-      'Everything in Starter Plan',
-      '30 Verified Citations & Regional Submissions / mo',
-      '4 Custom Geo-optimized Posts & Updates / wk',
-      'Automated Google Review Generation Engine integration',
-      'Geo-grid 13x13 keyword rank tracking & visibility maps',
-      'Competitor duplicate spam audit & suppression reporting',
+    targetFit: 'Dental chains, labs, institutes & busy clinics',
+    highlights: [
+      '13x13 Geo-grid keyword visibility tracking',
+      '30 Verified regional citations / month',
+      'Automated Google review generation flow',
+    ],
+    extraDeliverables: [
+      '4 Custom geo-optimized updates / week',
+      'Competitor spam audit & suppression reports',
       'Dedicated local growth strategist assigned',
     ],
     whatsappMessage:
@@ -486,128 +577,106 @@ export const GROWTH_PACKAGES: GrowthPackageItem[] = [
     name: 'Ultimate Domination',
     priceInr: '₹9,999',
     billingPeriod: '/ month',
-    summary:
-      'Heavyweight local authority system engineered to capture and protect #1 Map Pack dominance.',
-    idealFor: 'High-ticket practices, luxury realty, multi-speciality hospitals & flagship brands.',
-    features: [
-      'Everything in Growth Accelerator Plan',
-      '50+ High DA/PA Niche Citations & Press Releases',
-      'Local landing page schema markup & technical on-page SEO',
-      'Google Maps 3-Pack Authority Link Velocity engine',
-      'Continuous competitor listing spam monitoring & active defense',
-      'Bi-weekly strategic review calls + 24/7 live KPI dashboard',
-      'Priority 4-hour support SLA',
+    targetFit: 'Hospitals, real estate & multi-city flagships',
+    highlights: [
+      '50+ High-DA niche citations & local press',
+      'Local schema markup & on-page SEO sprint',
+      'Active Map Pack spam defense + 24/7 dashboard',
+    ],
+    extraDeliverables: [
+      'Everything in Growth Accelerator included',
+      'Google Maps 3-pack authority link velocity',
+      'Bi-weekly review calls + 4-hr priority SLA',
     ],
     whatsappMessage:
       'Hi IDM Smart Tech, I want to book the Ultimate Domination Plan (₹9,999/mo).',
   },
   {
-    id: 'pro-growth-leads',
-    name: 'Pro Plan — Growth & Leads',
+    id: 'pro',
+    name: 'Pro Growth & Leads',
     priceInr: '₹16,999',
     billingPeriod: '/ month',
     isPopular: true,
-    summary:
-      'Complete end-to-end agency engine: Local Maps Dominance + Paid Acquisition + Automated Lead Funnels.',
-    idealFor: 'Companies demanding rapid, qualified inbound commercial leads and maximum regional authority.',
-    features: [
-      'Everything in Ultimate Domination (Full Map Pack Domination)',
-      'Google Ads & Meta Ads Full Management (Search, Performance Max & Meta Lead Ads)',
-      'High-converting landing page optimization & conversion rate tuning',
-      'Automated WhatsApp lead capture & instant notification routing',
-      'Weekly live KPI sprint reviews & direct Founder strategy access',
-      'Dedicated Senior Growth Engineer + 2-Hour priority SLA',
+    targetFit: 'Brands scaling inbound calls & revenue fast',
+    highlights: [
+      'Full Ultimate Map Pack Domination included',
+      'Google Ads & Meta Lead Ads full management',
+      'Landing page CRO + instant WhatsApp lead routing',
+    ],
+    extraDeliverables: [
+      'Server-side conversion tracking setup',
+      'Weekly live KPI sprint reviews with Founders',
+      'Dedicated Senior Engineer + 2-hr priority SLA',
     ],
     whatsappMessage:
-      'Hi IDM Smart Tech, I want to book the Pro Plan — Growth & Leads (₹16,999/mo).',
+      'Hi IDM Smart Tech, I want to book the Pro Growth & Leads Plan (₹16,999/mo).',
   },
 ];
 
 export const IDM_VS_TRADITIONAL: AgencyComparisonItem[] = [
   {
     dimension: 'Contract Terms',
-    idmAdvantage: 'Month-to-month contracts. We earn your partnership every 30 days on merit.',
-    traditionalLimitation: 'Rigid 6 to 12-month lock-in contracts with hefty cancellation penalties.',
+    idmAdvantage: 'Month-to-month terms earned on merit',
+    traditionalLimitation: '6–12 month lock-in with exit penalties',
   },
   {
     dimension: 'Seniority & Talent',
-    idmAdvantage: 'Direct access to senior growth engineers & founders. Zero junior handoffs.',
-    traditionalLimitation: 'Pawned off to overworked junior account reps running generic playbooks.',
+    idmAdvantage: 'Direct access to founders & senior engineers',
+    traditionalLimitation: 'Delegated to junior account managers',
   },
   {
-    dimension: 'Local Maps Methodology',
-    idmAdvantage: 'Proprietary geo-grid optimization, localized schema, and 100% white-hat citation stacking.',
-    traditionalLimitation: 'Outdated automated directory blasts and generic copy-paste templates.',
+    dimension: 'Local Maps Method',
+    idmAdvantage: '13x13 geo-grids, schema & white-hat stacking',
+    traditionalLimitation: 'Automated directory blasts & templates',
   },
   {
     dimension: 'Conversion Ownership',
-    idmAdvantage: 'Full-funnel ownership: high-converting landing pages & automated WhatsApp lead routing.',
-    traditionalLimitation: 'Delivers raw traffic or clicks and blames your sales team when leads do not convert.',
+    idmAdvantage: 'Landing page CRO + WhatsApp lead routing',
+    traditionalLimitation: 'Sends raw clicks with zero sales alignment',
   },
   {
-    dimension: 'KPI Reporting',
-    idmAdvantage: '24/7 live KPI dashboards plus concise weekly executive summaries in plain English.',
-    traditionalLimitation: 'Static 30-day PDF reports filled with vanity impressions and obscure jargon.',
-  },
-  {
-    dimension: 'Support & SLA',
-    idmAdvantage: 'Direct WhatsApp & Slack communication with rapid response under 4 business hours.',
-    traditionalLimitation: '24–72 hour turnaround routed through slow, impersonal ticketing queues.',
-  },
-  {
-    dimension: 'Policy & Safety',
-    idmAdvantage: 'Specialist-level Google compliance team preventing and solving profile suspensions.',
-    traditionalLimitation: 'Risky automated black-hat tactics that trigger permanent Google suspensions.',
-  },
-  {
-    dimension: 'Full-Stack Execution',
-    idmAdvantage: 'In-house SEO, paid media, Next.js web, Flutter mobile, CRM/ERP & AI under one roof.',
-    traditionalLimitation: 'Siloed agency outsourcing code, creative, and tech to disconnected third parties.',
+    dimension: 'Support & Reporting',
+    idmAdvantage: 'Live 24/7 dashboards & under 4-hr reply SLA',
+    traditionalLimitation: 'Static monthly PDFs & 48-hr ticket queues',
   },
 ];
 
 export const FAQS: FaqItem[] = [
   {
     id: 'faq-1',
-    category: 'TIMELINES & RESULTS',
-    question: 'How long does it take to see results from Local SEO and Google Business Profile optimization?',
+    question: 'How fast do Local SEO and GMB optimization show results?',
     answer:
-      'Most businesses begin seeing measurable upward movement in their Google Map Pack rankings within 30 to 60 days. Because local search authority compounds over time, the most substantial surge in customer phone calls, direction requests, and qualified inquiries accelerates from month 3 onwards as local citations index and customer review velocity builds.',
+      'Most profiles see measurable ranking gains within 30–60 days. Phone calls, directions, and high-intent leads compound sharply from month three as citations index and review velocity grows.',
   },
   {
     id: 'faq-2',
-    category: 'RANKINGS & GUARANTEES',
     question: 'Do you guarantee #1 rankings on Google Maps?',
     answer:
-      'No ethical agency can guarantee an absolute #1 position, as Google’s ranking algorithm dynamically calculates user proximity, keyword relevance, and local business prominence in real-time. However, we guarantee proven, 100% white-hat methodologies, aggressive geo-optimization, and transparent tracking. Over 92% of our active clients achieve top 3 Map Pack rankings for their target commercial keywords within 90 days.',
+      'No ethical agency guarantees an exact #1 slot because rankings respond dynamically to searcher distance. We guarantee strict white-hat execution — over 92% of active clients reach Top 3 within 90 days.',
   },
   {
     id: 'faq-3',
-    category: 'LOCAL SEO VS GBP',
-    question: 'What is the key difference between Local SEO and Google Business Profile (GBP)?',
+    question: 'What separates Local SEO from basic Google Business Profile edits?',
     answer:
-      'Your Google Business Profile is your verified map listing and primary local customer touchpoint. Local SEO is the comprehensive organic engine that powers and sustains it — including local landing page optimization, technical geo-schema, high-authority citations across business directories, localized backlinks, and reputation management that signals to Google your business is the most trusted choice in the region.',
+      'Your GBP is the verified listing customers tap. Local SEO is the broader engine fueling it — neighborhood landing pages, schema markup, authority citations, and automated review velocity.',
   },
   {
     id: 'faq-4',
-    category: 'CONTRACTS & COMMITMENTS',
     question: 'Are there any long-term lock-in contracts?',
     answer:
-      'Never. We believe in earning your business every single month. All our growth packages operate on flexible month-to-month terms with complete client data ownership and zero lock-in penalties. You stay with IDM Smart Tech because of measurable ROI and revenue growth, not because of a legal contract.',
+      'Never. Every monthly package is strictly month-to-month with full client ownership of ad accounts, websites, and profiles — zero cancellation penalties.',
   },
   {
     id: 'faq-5',
-    category: 'CUSTOM SERVICES',
-    question: 'How do you calculate pricing for custom software, web development, and advertising?',
+    question: 'How do you price custom websites, Flutter apps, and CRM builds?',
     answer:
-      'For custom web platforms, mobile applications, CRM/ERP engineering, and paid ad management, pricing is calibrated transparently to the project’s technical scope, target market competitiveness, and ad spend scale. We provide detailed, itemized proposals with fixed milestone pricing before any work begins — no unexpected fees, ever.',
+      'Custom software and web builds are scoped transparently with fixed milestone pricing before work starts — itemized deliverables and zero hidden surprises.',
   },
   {
     id: 'faq-6',
-    category: 'GEOGRAPHY & CLIENTS',
-    question: 'Do you work with businesses outside Hyderabad and international clients?',
+    question: 'Do you serve clients outside Hyderabad?',
     answer:
-      'Yes. While our headquarters and primary operations hub are based in Shamshabad, Hyderabad, we actively manage local SEO, performance ad funnels, and enterprise digital engineering for clients across India, the United Arab Emirates, the United Kingdom, the United States, and Australia.',
+      'Yes. From our Shamshabad headquarters, we run campaigns and build software for businesses across India, UAE, UK, US, and Australia.',
   },
 ];
 
@@ -615,12 +684,11 @@ export const LEADERSHIP: LeaderItem[] = [
   {
     name: 'Raghavendra Goud',
     role: 'Founder & Lead Strategist',
-    bio: 'Oversees cross-functional growth strategies, Google Maps authority engineering, and enterprise AI automation architectures with over a decade of hands-on digital leadership.',
+    bio: 'Leads growth architecture, Google Maps authority systems, and enterprise AI automation across client portfolios.',
   },
   {
     name: 'Bantaram Sanvika',
     role: 'Co-Founder & Operations Lead',
-    bio: 'Directs operational delivery, client success workflows, quality assurance, and seamless service execution across all technology and marketing client engagements.',
+    bio: 'Directs delivery execution, quality assurance, and responsive client success across every marketing and engineering sprint.',
   },
 ];
-

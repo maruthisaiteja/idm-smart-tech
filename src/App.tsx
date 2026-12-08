@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLenis } from 'lenis/react';
-import { gsap, ScrollTrigger, useGSAP } from './lib/gsapSetup';
 import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
   Menu,
   X,
   MessageCircle,
+  MapPin,
   Phone,
   Mail,
-  MapPin,
-  Star,
-  ArrowUpRight,
-  Clock,
+  Target,
   ShieldCheck,
+  Layers,
+  BarChart3,
+  Star,
 } from 'lucide-react';
+import { gsap, ScrollTrigger, useGSAP } from './lib/gsapSetup';
 import {
   APPROACH_STEPS,
   CLIENT_STRIP_ROW_1,
@@ -24,878 +28,536 @@ import {
   SELECTED_WORK,
   SITE_INFO,
   type ProjectItem,
+  type WorkFilterGroup,
 } from './data/idmContent';
 import { GeometricEmblem } from './components/GeometricEmblem';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { ConsultationModal } from './components/ConsultationModal';
 import { LegalModal, type LegalTab } from './components/LegalModal';
-import { ScrollCanvas } from './components/ScrollCanvas';
 import { FounderAvatarWidget } from './components/FounderAvatarWidget';
 import { QuickGmbServices } from './components/QuickGmbServices';
+import { GrowthFinderBar } from './components/GrowthFinderBar';
 import { AgencyComparison } from './components/AgencyComparison';
 import { GrowthPackages } from './components/GrowthPackages';
 import { FaqAccordion } from './components/FaqAccordion';
 import { BrandLogo } from './components/BrandLogo';
 
-export default function App() {
+const MISSION_ICONS = [Target, ShieldCheck, Layers, BarChart3];
+
+const WORK_FILTERS: { id: WorkFilterGroup; label: string }[] = [
+  { id: 'all', label: 'All Work' },
+  { id: 'local', label: 'Local SEO & GMB' },
+  { id: 'paid', label: 'Paid Media' },
+  { id: 'build', label: 'Web, Apps & ERP' },
+];
+
+export function App() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [consultationOpen, setConsultationOpen] = useState(false);
   const [consultationTopic, setConsultationTopic] = useState('');
   const [legalTab, setLegalTab] = useState<LegalTab>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const pageRef = useRef<HTMLDivElement>(null);
+  const [workFilter, setWorkFilter] = useState<WorkFilterGroup>('all');
+  const [showAllWork, setShowAllWork] = useState(false);
+
+  const rootRef = useRef<HTMLDivElement>(null);
   const lenis = useLenis();
 
-  // Pause Lenis smooth scrolling cleanly while any full-screen dialog is open
+  // Pause Lenis background scroll whenever a modal or mobile drawer is open
   useEffect(() => {
-    const hasModal = Boolean(selectedProject || consultationOpen || legalTab);
-    if (!lenis || !hasModal) return;
-    lenis.stop();
-    return () => {
+    if (!lenis) return;
+    const isLocked = Boolean(selectedProject || consultationOpen || legalTab || mobileNavOpen);
+    if (isLocked) {
+      lenis.stop();
+    } else {
       lenis.start();
-    };
-  }, [lenis, selectedProject, consultationOpen, legalTab]);
+    }
+  }, [lenis, selectedProject, consultationOpen, legalTab, mobileNavOpen]);
 
-  // Scoped GSAP & ScrollTrigger choreography across main editorial sections
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-
-      // Continuous Gold Scroll Progress Ribbon in Header
-      gsap.fromTo(
-        '[data-scroll-progress]',
-        { scaleX: 0.05 },
-        {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: document.documentElement,
-            start: 'top top',
-            end: 'bottom bottom',
-            scrub: true,
-          },
-        }
-      );
-
-      mm.add(
-        {
-          isDesktop: '(min-width: 1024px)',
-          isMobile: '(max-width: 1023px)',
+      // 1. Top reading progress bar synchronized with page scroll
+      gsap.to('[data-scroll-progress]', {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.documentElement,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.2,
         },
-        (context) => {
-          const { isDesktop } = context.conditions as { isDesktop: boolean };
-          const yOffset = isDesktop ? 28 : 16;
+      });
 
-          // 1. Hero Above-the-Fold Staggered Sequence
-          gsap.from('[data-hero-reveal]', {
-            y: isDesktop ? 24 : 14,
-            opacity: 0,
-            duration: 0.72,
-            stagger: 0.08,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          });
+      // 2. Hero staggered entrance
+      gsap.from('[data-hero-reveal]', {
+        y: 16,
+        opacity: 0.85,
+        duration: 0.5,
+        stagger: 0.06,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+      });
 
-          // 2. Hero Performance Counters (500+, 320%, 180+, 12+)
-          const statNodes = gsap.utils.toArray<HTMLElement>('[data-stat-value]');
-          if (statNodes.length > 0) {
-            gsap.from('[data-hero-stat]', {
-              y: 20,
-              opacity: 0,
-              duration: 0.6,
-              stagger: 0.08,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-              scrollTrigger: {
-                trigger: '[data-hero-stats]',
-                start: 'top 92%',
-                once: true,
-              },
-            });
+      // 3. Hero KPI counter rollups
+      const statTargets = gsap.utils.toArray<HTMLElement>('[data-stat-value]');
+      statTargets.forEach((el) => {
+        const raw = el.dataset.target || el.textContent || '';
+        const match = raw.match(/^([^0-9]*)([0-9]+)(.*)$/);
+        if (!match) return;
+        const [, prefix, numStr, suffix] = match;
+        const endVal = parseInt(numStr, 10);
+        const counter = { val: 0 };
 
-            statNodes.forEach((node) => {
-              const raw = node.dataset.target || '';
-              const match = raw.match(/^(\d+)(.*)$/);
-              if (!match) return;
-              const endVal = parseInt(match[1], 10);
-              const suffix = match[2] || '';
-              const counter = { value: 0 };
+        gsap.to(counter, {
+          val: endVal,
+          duration: 1.15,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 96%',
+            once: true,
+          },
+          onUpdate: () => {
+            el.textContent = `${prefix}${Math.round(counter.val)}${suffix}`;
+          },
+        });
+      });
 
-              gsap.to(counter, {
-                value: endVal,
-                duration: 1.35,
-                ease: 'power2.out',
-                scrollTrigger: {
-                  trigger: '[data-hero-stats]',
-                  start: 'top 92%',
-                  once: true,
-                },
-                onUpdate: () => {
-                  node.textContent = `${Math.round(counter.value)}${suffix}`;
-                },
-                onComplete: () => {
-                  node.textContent = raw;
-                },
-              });
-            });
-          }
+      // 4. Client strip reveal
+      gsap.from('[data-client-item]', {
+        y: 10,
+        opacity: 0.85,
+        duration: 0.35,
+        stagger: 0.03,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '[data-client-strip]',
+          start: 'top 97%',
+          once: true,
+        },
+      });
 
-          // 3. Client Partners Royal Navy Band
-          gsap.from('[data-client-item]', {
-            y: 16,
-            opacity: 0,
-            duration: 0.55,
-            stagger: 0.045,
-            ease: 'power2.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: '[data-client-strip]',
-              start: 'top 92%',
-              once: true,
-            },
-          });
+      // 5. Mission pillars reveal
+      gsap.from('[data-mission-pillar]', {
+        y: 12,
+        opacity: 0.85,
+        duration: 0.38,
+        stagger: 0.05,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '[data-mission-card]',
+          start: 'top 97%',
+          once: true,
+        },
+      });
 
-          // 4. Mission Pillars Progressive Reveal & Gold Index Detent
-          const pillars = gsap.utils.toArray<HTMLElement>('[data-mission-pillar]');
-          if (pillars.length > 0) {
-            gsap.from(pillars, {
-              y: yOffset,
-              opacity: 0,
-              duration: 0.65,
-              stagger: 0.1,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-              scrollTrigger: {
-                trigger: '[data-mission-card]',
-                start: 'top 88%',
-                once: true,
-              },
-            });
+      // 6. Approach progress track & step cards
+      gsap.from('[data-approach-line]', {
+        scaleX: 0,
+        transformOrigin: 'left center',
+        duration: 0.65,
+        ease: 'expo.out',
+        scrollTrigger: {
+          trigger: '[data-approach-grid]',
+          start: 'top 96%',
+          once: true,
+        },
+      });
 
-            pillars.forEach((pillar) => {
-              const badge = pillar.querySelector('[data-pillar-badge]');
-              if (!badge) return;
-              gsap.from(badge, {
-                scale: 0.85,
-                duration: 0.45,
-                ease: 'back.out(1.7)',
-                clearProps: 'transform',
-                scrollTrigger: {
-                  trigger: pillar,
-                  start: 'top 82%',
-                  once: true,
-                },
-              });
-            });
-          }
+      gsap.from('[data-approach-card]', {
+        y: 14,
+        opacity: 0.85,
+        duration: 0.38,
+        stagger: 0.06,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '[data-approach-grid]',
+          start: 'top 97%',
+          once: true,
+        },
+      });
 
-          // 5. Selected Work 3x3 Wave Stagger
-          gsap.from('[data-work-card]', {
-            y: yOffset,
-            opacity: 0,
-            duration: 0.65,
-            stagger: { amount: 0.4, from: 'start' },
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: '[data-work-grid]',
-              start: 'top 88%',
-              once: true,
-            },
-          });
-
-          // 6. Approach Section Gold Track + 3-Step Stagger
-          gsap.from('[data-approach-line]', {
-            scaleX: 0,
-            transformOrigin: 'left center',
-            duration: 0.85,
-            ease: 'power3.out',
-            clearProps: 'transform',
-            scrollTrigger: {
-              trigger: '[data-approach-grid]',
-              start: 'top 90%',
-              once: true,
-            },
-          });
-
-          gsap.from('[data-approach-card]', {
-            y: yOffset,
-            opacity: 0,
-            duration: 0.68,
-            stagger: 0.12,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: '[data-approach-grid]',
-              start: 'top 88%',
-              once: true,
-            },
-          });
-
-          // 7. Senior Leadership Crest, Quote & Dual Cards
-          gsap.from('[data-leader-header]', {
-            y: 22,
-            opacity: 0,
-            duration: 0.7,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: '[data-leadership-section]',
-              start: 'top 88%',
-              once: true,
-            },
-          });
-
-          gsap.from('[data-leader-card]', {
-            y: yOffset,
-            opacity: 0,
-            duration: 0.68,
-            stagger: 0.14,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: '[data-leader-grid]',
-              start: 'top 88%',
-              once: true,
-            },
-          });
-        }
-      );
-
-      return () => mm.revert();
+      // 7. Leadership entrance
+      gsap.from('[data-leader-card]', {
+        y: 14,
+        opacity: 0.9,
+        duration: 0.38,
+        stagger: 0.06,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '[data-leader-grid]',
+          start: 'top 97%',
+          once: true,
+        },
+      });
     },
-    { scope: pageRef }
+    { scope: rootRef }
   );
 
   const openConsultation = (topic = '') => {
-    setSelectedProject(null);
-    setMobileNavOpen(false);
     setConsultationTopic(topic);
     setConsultationOpen(true);
   };
 
-  const openProjectById = (id: string) => {
-    const match = SELECTED_WORK.find((p) => p.id === id);
-    if (match) {
-      setSelectedProject(match);
-    }
+  const filteredProjects =
+    workFilter === 'all'
+      ? showAllWork
+        ? SELECTED_WORK
+        : SELECTED_WORK.filter((p) => p.featured)
+      : SELECTED_WORK.filter((p) => p.filterGroup === workFilter);
+
+  const handleFilterChange = (group: WorkFilterGroup) => {
+    setWorkFilter(group);
+    requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
   };
 
   return (
-    <div
-      ref={pageRef}
-      className="relative min-h-screen bg-transparent text-[#0B1B42] flex flex-col selection:bg-[#F8D501] selection:text-[#0B1B42]"
-    >
-      {/* Scroll-driven 300-Frame Animation Canvas with IDM Color Grading */}
-      <ScrollCanvas />
+    <div ref={rootRef} className="relative min-h-screen bg-[#FAF8F5] text-[#011D42]">
+      {/* Top Sticky Navbar */}
+      <header className="sticky top-0 z-40 w-full bg-white/96 backdrop-blur-md border-b border-[#011D42]/12 shadow-xs">
+        <div
+          data-scroll-progress
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 h-[3px] w-full origin-left scale-x-0 bg-[#FECE03] pointer-events-none z-10"
+        />
 
-      {/* Floating 3D Dynamic Founder Avatar & Captive Lead Widget (Bantaram Sanvika) */}
-      <FounderAvatarWidget onOpenConsultation={openConsultation} />
-
-      {/* Top Navigation Bar with Scroll Progress Track */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b-2 border-[#0B1B42]/15 transition-colors shadow-sm">
-        <div className="h-[3px] w-full bg-[#0B1B42]/10 overflow-hidden">
-          <div
-            data-scroll-progress
-            className="h-full w-full bg-[#F8D501] origin-left scale-x-[0.05] will-change-transform"
-          />
-        </div>
-        <div className="mx-auto flex h-20 max-w-[1240px] items-center justify-between gap-8 px-6 md:px-10">
-          {/* Zone 1: Authentic Company Logo + Brand Wordmark */}
-          <a
-            href="#top"
-            className="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0B1B42] group"
-          >
+        <div className="mx-auto max-w-[1240px] px-6 md:px-10 h-[76px] flex items-center justify-between gap-4">
+          <a href="#top" className="focus-visible:outline-none">
             <BrandLogo variant="light" size="sm" showWordmark showTagline />
           </a>
 
-          {/* Zone 2: Navigation Links */}
+          {/* Primary Nav: Streamlined 4 Core Destinations with crisp legible contrast */}
           <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-[13.5px] font-bold text-[#0B1B42]"
+            aria-label="Main navigation"
+            className="hidden lg:flex items-center gap-8 text-[14.5px] font-bold text-[#011D42]"
           >
-            <a
-              href="#gmb-services"
-              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F8D501] transition-all duration-150"
-            >
+            <a href="#gmb-services" className="hover:text-[#102D5E] transition-colors py-1">
               Services
             </a>
-            <a
-              href="#comparison"
-              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F8D501] transition-all duration-150"
-            >
-              Why IDM
-            </a>
-            <a
-              href="#work"
-              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F8D501] transition-all duration-150"
-            >
+            <a href="#work" className="hover:text-[#102D5E] transition-colors py-1">
               Work
             </a>
-            <a
-              href="#packages"
-              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F8D501] transition-all duration-150"
-            >
+            <a href="#packages" className="hover:text-[#102D5E] transition-colors py-1">
               Packages
             </a>
-            <a
-              href="#faq"
-              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F8D501] transition-all duration-150"
-            >
+            <a href="#faq" className="hover:text-[#102D5E] transition-colors py-1">
               FAQ
-            </a>
-            <a
-              href="#contact"
-              className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F8D501] transition-all duration-150"
-            >
-              Contact
             </a>
           </nav>
 
-          {/* Zone 3: Direct Brand Actions (WhatsApp & Gold CTA) */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Header Actions: 1 Secondary WhatsApp + 1 Primary CTA */}
+          <div className="hidden sm:flex items-center gap-2.5">
             <a
               href={SITE_INFO.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden lg:inline-flex items-center gap-1.5 border-2 border-[#0B1B42] bg-white px-3.5 py-2 text-[11px] font-mono tracking-wider text-[#0B1B42] font-bold hover:bg-[#0B1B42] hover:text-[#F8D501] transition-colors"
-              title="Chat on WhatsApp"
+              aria-label="Message IDM Smart Tech on WhatsApp"
+              className="idm-press inline-flex items-center gap-2 rounded-md bg-[#F3EFE8] hover:bg-[#FFF5BE] text-[#011D42] pl-3.5 pr-4 py-2.5 text-[13.5px] font-bold transition-[background-color,transform] duration-150"
             >
-              <MessageCircle className="h-4 w-4 shrink-0" />
-              <span>WHATSAPP</span>
+              <MessageCircle className="h-4 w-4 text-[#011D42]" strokeWidth={2.1} aria-hidden="true" />
+              <span>WhatsApp</span>
             </a>
 
             <button
               type="button"
-              onClick={() => openConsultation()}
-              className="hidden sm:inline-flex items-center justify-center border-2 border-[#0B1B42] bg-[#F8D501] px-5 py-2.5 font-mono text-[10.5px] tracking-[0.16em] uppercase text-[#0B1B42] font-extrabold whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-[#0B1B42] hover:text-[#F8D501] shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1B42]"
+              onClick={() => openConsultation('Free Growth & Audit Session')}
+              className="idm-press inline-flex items-center gap-1.5 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03] pl-4 pr-3.5 py-2.5 text-[13.5px] font-bold shadow-xs transition-[background-color,transform] duration-150"
             >
-              START A PROJECT
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((prev) => !prev)}
-              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileNavOpen}
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center border-2 border-[#0B1B42] bg-white text-[#0B1B42]"
-            >
-              {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <span>Book Free Audit</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
             </button>
           </div>
+
+          {/* Mobile Menu Toggle (min 44x44px hit target) */}
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+            aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileNavOpen}
+            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#F3EFE8] text-[#011D42]"
+          >
+            {mobileNavOpen ? (
+              <X className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        {/* Mobile Navigation Panel */}
+        {/* Mobile Drawer */}
         {mobileNavOpen && (
-          <div className="md:hidden border-b-2 border-[#0B1B42] bg-white/98 backdrop-blur-xl px-6 py-5">
-            <nav className="flex flex-col gap-3.5 text-[14px] font-bold text-[#0B1B42]">
-              <a
-                href="#gmb-services"
-                onClick={() => setMobileNavOpen(false)}
-                className="py-1.5 hover:text-[#162E68] flex items-center justify-between border-b border-slate-100"
-              >
-                <span>GMB Services</span>
-                <span className="font-mono text-[10px] text-[#0B1B42] bg-[#F8D501] px-2.5 py-0.5 font-bold border border-[#0B1B42]/20">
-                  ₹2,999+
-                </span>
+          <div
+            data-lenis-prevent
+            className="lg:hidden border-t border-[#011D42]/12 bg-white px-6 py-5 shadow-lg space-y-4"
+          >
+            <nav className="flex flex-col gap-3 text-[15px] font-bold text-[#011D42]">
+              <a href="#gmb-services" onClick={() => setMobileNavOpen(false)} className="py-1.5">
+                GMB &amp; Quick Fixes
               </a>
-              <a
-                href="#comparison"
-                onClick={() => setMobileNavOpen(false)}
-                className="py-1.5 hover:text-[#162E68] border-b border-slate-100"
-              >
-                Why IDM vs Others
+              <a href="#work" onClick={() => setMobileNavOpen(false)} className="py-1.5">
+                Case Studies
               </a>
-              <a
-                href="#work"
-                onClick={() => setMobileNavOpen(false)}
-                className="py-1.5 hover:text-[#162E68] border-b border-slate-100"
-              >
-                Selected Work
+              <a href="#packages" onClick={() => setMobileNavOpen(false)} className="py-1.5">
+                INR Packages
               </a>
-              <a
-                href="#packages"
-                onClick={() => setMobileNavOpen(false)}
-                className="py-1.5 hover:text-[#162E68] flex items-center justify-between border-b border-slate-100"
-              >
-                <span>Growth Packages</span>
-                <span className="font-mono text-[10px] text-[#F8D501] bg-[#0B1B42] px-2.5 py-0.5 font-bold">
-                  INR Plans
-                </span>
+              <a href="#faq" onClick={() => setMobileNavOpen(false)} className="py-1.5">
+                FAQ
               </a>
-              <a
-                href="#faq"
-                onClick={() => setMobileNavOpen(false)}
-                className="py-1.5 hover:text-[#162E68] border-b border-slate-100"
-              >
-                FAQs
-              </a>
-              <a
-                href="#contact"
-                onClick={() => setMobileNavOpen(false)}
-                className="py-1.5 hover:text-[#162E68]"
-              >
-                Contact &amp; Office
-              </a>
-
-              <div className="pt-2 flex flex-col gap-2.5">
-                <a
-                  href={SITE_INFO.whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 border-2 border-[#0B1B42] bg-[#0B1B42] text-white px-4 py-3 font-mono text-[11px] tracking-wider uppercase font-bold"
-                >
-                  <MessageCircle className="h-4 w-4 text-[#F8D501]" />
-                  <span>WhatsApp (+91 85198 37818)</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={() => openConsultation()}
-                  className="w-full border-2 border-[#0B1B42] bg-[#F8D501] text-[#0B1B42] px-5 py-3 font-mono text-[11px] tracking-[0.16em] uppercase font-extrabold hover:bg-[#E5C300] transition-colors"
-                >
-                  START A PROJECT
-                </button>
-              </div>
             </nav>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-2">
+              <a
+                href={SITE_INFO.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="idm-press inline-flex items-center justify-center gap-2 rounded-md bg-[#F3EFE8] text-[#011D42] py-3 text-[13.5px] font-bold"
+              >
+                <MessageCircle className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                <span>WhatsApp</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  openConsultation('Free Growth & Audit Session');
+                }}
+                className="idm-press inline-flex items-center justify-center gap-1.5 rounded-md bg-[#011D42] text-[#FECE03] py-3 text-[13.5px] font-bold"
+              >
+                <span>Free Audit</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
       </header>
 
-      {/* Main Website Flow */}
-      <main id="top" className="relative z-10 flex-1">
-        {/* Hero Section — Asymmetric Layout perfectly aligned with Right 3D Animation */}
-        <section className="mx-auto max-w-[1240px] px-6 md:px-10 pt-16 md:pt-24 pb-14 md:pb-18">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center min-h-[64vh]">
-            {/* Left 7 Columns: Hero Editorial Content */}
-            <div className="lg:col-span-7 flex flex-col justify-center z-10 bg-white/80 lg:bg-transparent backdrop-blur-sm lg:backdrop-blur-none p-5 sm:p-6 lg:p-0 border border-[#0B1B42]/15 lg:border-0 shadow-xs lg:shadow-none">
-              <div
-                data-hero-reveal
-                className="inline-flex items-center gap-2.5 border-2 border-[#F8D501]/80 bg-[#0B1B42] px-3.5 py-1.5 w-fit shadow-sm"
-              >
-                <span className="h-2 w-2 rounded-full bg-[#F8D501] animate-pulse" />
-                <span className="font-mono text-[10px] tracking-[0.18em] uppercase text-white font-bold">
-                  HYDERABAD &amp; GLOBAL ·{' '}
-                  <span className="text-[#F8D501]">GOOGLE &amp; META PARTNER</span>
-                </span>
-              </div>
-
+      <main id="top" className="relative z-10">
+        {/* HERO SECTION — Warm Milky White Backdrop + Logo-Matched Authority Stage */}
+        <section className="mx-auto max-w-[1240px] px-6 md:px-10 pt-10 md:pt-18 pb-12 md:pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-7">
               <h1
                 data-hero-reveal
-                className="mt-6 sm:mt-7 font-serif text-[36px] sm:text-[54px] lg:text-[70px] font-normal leading-[1.08] sm:leading-[1.05] tracking-[-0.025em] text-[#0B1B42] text-balance"
+                className="font-serif text-[38px] sm:text-[52px] lg:text-[62px] font-bold leading-[1.24] sm:leading-[1.2] tracking-[-0.02em] text-[#011D42]"
               >
-                We turn technology into{' '}
-                <span className="block sm:inline">
-                  <span className="italic font-semibold text-[#0B1B42] underline decoration-[#F8D501] decoration-[6px] underline-offset-4">
-                    growth
-                  </span>
-                  <span className="text-[#F8D501]">.</span>
-                </span>
+                Marketing and technology built for{' '}
+                <span className="inline-block rounded-xl bg-[#011D42] px-3.5 py-0.5 leading-[1.08] italic font-bold text-[#FECE03] shadow-sm align-baseline">
+                  measurable
+                </span>{' '}
+                growth
               </h1>
 
               <p
                 data-hero-reveal
-                className="mt-5 sm:mt-6 max-w-[540px] text-[15.5px] sm:text-[17px] leading-[1.74] text-[#0F2352] font-medium"
+                className="mt-5 max-w-[540px] text-[16px] sm:text-[18px] leading-[1.6] text-[#132B5E] font-medium"
               >
                 {SITE_INFO.heroLead}
               </p>
 
+              {/* Hero CTAs */}
               <div
                 data-hero-reveal
-                className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+                className="mt-7 sm:mt-8 flex flex-wrap items-center gap-3.5"
               >
                 <button
                   type="button"
-                  onClick={() => openConsultation()}
-                  className="w-full sm:w-auto inline-flex items-center justify-center border-2 border-[#0B1B42] bg-[#0B1B42] px-7 py-3.5 font-mono text-[11px] tracking-[0.16em] uppercase text-[#F8D501] font-extrabold whitespace-nowrap shadow-md hover:bg-[#162E68] active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1B42]"
+                  onClick={() => openConsultation('Free 20-Min Strategy & Audit')}
+                  className="idm-press inline-flex items-center gap-2 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03] pl-5 pr-4 py-3.5 text-[14.5px] font-bold shadow-md transition-[background-color,transform] duration-150"
                 >
-                  START A PROJECT →
+                  <span>Book Free Growth Audit</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                 </button>
 
                 <a
                   href={SITE_INFO.whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border-2 border-[#0B1B42] bg-[#F8D501] px-6 py-3.5 font-mono text-[11px] tracking-[0.16em] uppercase text-[#0B1B42] font-extrabold hover:bg-[#E5C300] active:scale-[0.98] transition-all shadow-sm"
+                  className="idm-press inline-flex items-center gap-2 rounded-md bg-white hover:bg-[#FFFBEB] text-[#011D42] shadow-[var(--shadow-surface)] pl-4 pr-4.5 py-3.5 text-[14.5px] font-bold transition-[background-color,box-shadow,transform] duration-150"
                 >
-                  <MessageCircle className="h-4 w-4 text-[#0B1B42]" />
-                  <span>WHATSAPP DIRECT</span>
-                </a>
-
-                <a
-                  href="#work"
-                  className="inline-flex items-center justify-center gap-1.5 px-2 py-2 font-mono text-[11px] tracking-[0.16em] uppercase text-[#0B1B42] font-bold hover:underline hover:decoration-[#F8D501] hover:decoration-2 hover:underline-offset-4 transition-all"
-                >
-                  <span>OUR WORK</span>
-                  <span aria-hidden="true">↓</span>
+                  <MessageCircle className="h-4 w-4 text-[#011D42]" strokeWidth={2.1} aria-hidden="true" />
+                  <span>Chat on WhatsApp</span>
                 </a>
               </div>
 
-              {/* Quick Trust Credentials Strip on Left */}
+              {/* Clean Single-Line Proof Row */}
               <div
                 data-hero-reveal
-                className="mt-9 pt-5 border-t-2 border-[#0B1B42]/15 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-[#0B1B42]"
+                className="mt-6 inline-flex flex-wrap items-center gap-2.5 text-[13.5px] font-bold text-[#011D42]"
               >
-                <div className="flex items-center gap-1.5 font-bold text-[#0B1B42]">
-                  <Star className="h-4 w-4 fill-[#F8D501] text-[#0B1B42]" />
-                  <span>4.9 / 5 Rating</span>
-                  <span className="text-[#162E68] font-semibold">(200+ Verified Reviews)</span>
+                <div className="inline-flex items-center gap-1 rounded-md bg-[#FFF5BE] px-2.5 py-1">
+                  <Star className="h-4 w-4 fill-[#FECE03] text-[#011D42]" strokeWidth={2} aria-hidden="true" />
+                  <span className="tabular-nums">{SITE_INFO.ratingScore}</span>
                 </div>
-                <span className="text-[#0B1B42]/40">·</span>
-                <div className="flex items-center gap-1.5 font-semibold text-[#0B1B42]">
-                  <Clock className="h-4 w-4 text-[#0B1B42]" />
-                  <span>Replies within 4 business hours</span>
-                </div>
+                <span>{SITE_INFO.reviewCount}</span>
+                <span aria-hidden="true" className="text-[#011D42]/30 hidden sm:inline">
+                  ·
+                </span>
+                <span className="hidden sm:inline text-[#132B5E]">Month-to-Month INR Retainers</span>
               </div>
             </div>
 
-            {/* Right 5 Columns: OPEN CLEAR VIEWPORT FOR 3D ANIMATION */}
-            {/* Kept unobstructed so the floating 3D growth interface frames shine with 100% clarity */}
-            <div className="hidden lg:flex lg:col-span-5 h-full min-h-[460px] pointer-events-none items-end justify-end pb-4">
-              <div className="inline-flex items-center gap-2.5 border-2 border-[#0B1B42]/25 bg-white/95 backdrop-blur-xs px-4 py-2 font-mono text-[9.5px] tracking-[0.18em] uppercase text-[#0B1B42] font-bold shadow-sm">
-                <img src="/idm-logo.png" alt="" className="h-4 w-4 object-contain" aria-hidden="true" />
-                <span>IDM 3D GROWTH ENGINE · SCROLL TO SCRUB</span>
+            {/* Hero Right Column: Brand Mark & Growth Authority Panel (replaces deleted scroll canvas) */}
+            <div data-hero-reveal className="lg:col-span-5">
+              <div className="idm-card overflow-hidden p-6 sm:p-7">
+                <div className="rounded-xl bg-[#FAF8F5] px-6 py-7 flex flex-col items-center text-center ring-1 ring-[#011D42]/10">
+                  <img
+                    src="/idm-logo.png"
+                    alt="IDM Smart Tech Brand Emblem"
+                    className="h-24 sm:h-28 w-auto object-contain"
+                  />
+                  <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1 text-[12px] font-sans font-bold text-[#011D42] shadow-xs ring-1 ring-[#011D42]/12">
+                    <span className="h-2 w-2 rounded-full bg-[#FECE03] ring-1 ring-[#011D42]" />
+                    <span>Hyderabad &amp; Global Delivery</span>
+                  </span>
+                </div>
+
+                <div className="mt-5 space-y-2.5">
+                  <div className="flex items-center justify-between rounded-lg bg-[#FAF8F5] px-4 py-3">
+                    <span className="text-[14px] font-bold text-[#011D42]">GMB Speed Fixes</span>
+                    <span className="rounded-md bg-[#FFF5BE] px-2.5 py-0.5 text-[12.5px] font-bold text-[#011D42] tabular-nums">
+                      ₹2,999 · 24–48h
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-[#FAF8F5] px-4 py-3">
+                    <span className="text-[14px] font-bold text-[#011D42]">Local Maps Top 3</span>
+                    <span className="rounded-md bg-[#011D42] px-2.5 py-0.5 text-[12.5px] font-bold text-[#FECE03] tabular-nums">
+                      92% Success Rate
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-[#FAF8F5] px-4 py-3">
+                    <span className="text-[14px] font-bold text-[#011D42]">Full-Funnel Retainers</span>
+                    <span className="rounded-md bg-[#FFF5BE] px-2.5 py-0.5 text-[12.5px] font-bold text-[#011D42] tabular-nums">
+                      From ₹4,999/mo
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-2.5">
+                  <a
+                    href="#gmb-services"
+                    className="idm-press inline-flex items-center justify-center gap-1.5 rounded-md bg-[#FECE03] hover:bg-[#011D42] text-[#011D42] hover:text-[#FECE03] py-2.5 text-[13px] font-bold transition-[background-color,color,transform] duration-150"
+                  >
+                    <span>Fix My GMB</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                  </a>
+                  <a
+                    href="#packages"
+                    className="idm-press inline-flex items-center justify-center gap-1.5 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-white py-2.5 text-[13px] font-bold transition-[background-color,transform] duration-150"
+                  >
+                    <span>View INR Plans</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* 4-Column Performance Metrics Bar */}
+          {/* Unified Clean KPI Proof Bar */}
           <div
             data-hero-stats
-            className="mt-14 border-t-4 border-t-[#F8D501] border-x-2 border-b-2 border-[#0B1B42]/20 bg-white/95 backdrop-blur-md shadow-md grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#0B1B42]/15"
+            className="mt-10 sm:mt-12 md:mt-14 idm-card p-5 sm:px-8 sm:py-7 grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 lg:divide-x lg:divide-[#011D42]/12"
           >
-            {HERO_STATS.map((stat) => (
-              <div key={stat.label} data-hero-stat className="p-6 sm:p-7">
+            {HERO_STATS.map((stat, idx) => (
+              <div
+                key={stat.label}
+                data-hero-stat
+                className={idx > 0 ? 'lg:pl-8' : ''}
+              >
                 <div
                   data-stat-value
                   data-target={stat.value}
-                  className="font-serif text-[34px] sm:text-[40px] leading-none text-[#0B1B42] tabular-nums font-bold"
+                  className="font-serif text-[30px] sm:text-[40px] font-bold leading-none text-[#011D42] tabular-nums"
                 >
                   {stat.value}
                 </div>
-                <div className="mt-2.5 font-mono text-[10px] tracking-[0.18em] uppercase text-[#162E68] font-bold flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 bg-[#F8D501] inline-block shrink-0" />
-                  <span>{stat.label}</span>
+                <div className="mt-2 font-sans text-[12.5px] uppercase tracking-wider text-[#132B5E] font-bold">
+                  {stat.label}
                 </div>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Client Logo Strip Band — Signature Deep Royal Navy & Gold */}
+        {/* CLIENT PARTNERS BAND — Midnight Navy Anchor matching Logo */}
         <section
           aria-label="Client partners"
           data-client-strip
-          className="w-full border-y-2 border-[#F8D501] bg-[#0B1B42] text-white py-8 md:py-10 shadow-md"
-        >
-          <div className="mx-auto max-w-[1240px] px-6 md:px-10 space-y-5">
-            <div className="flex flex-wrap items-center justify-center gap-x-9 gap-y-4">
-              {CLIENT_STRIP_ROW_1.map((client) => (
-                <button
-                  key={client.id}
-                  type="button"
-                  data-client-item
-                  onClick={() => openProjectById(client.id)}
-                  className="inline-flex items-center gap-2.5 text-white/90 transition-all duration-150 hover:text-[#F8D501] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D501]"
-                >
-                  <GeometricEmblem emblem={client.emblem} className="h-4 w-4 text-[#F8D501]" />
-                  <span className="font-serif text-[15px] font-medium whitespace-nowrap">
-                    {client.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-9 gap-y-4">
-              {CLIENT_STRIP_ROW_2.map((client) => (
-                <button
-                  key={client.id}
-                  type="button"
-                  data-client-item
-                  onClick={() => openProjectById(client.id)}
-                  className="inline-flex items-center gap-2.5 text-white/90 transition-all duration-150 hover:text-[#F8D501] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D501]"
-                >
-                  <GeometricEmblem emblem={client.emblem} className="h-4 w-4 text-[#F8D501]" />
-                  <span className="font-serif text-[15px] font-medium whitespace-nowrap">
-                    {client.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Quick GMB Services Strip — Direct commercial solutions placed immediately below Client Partners */}
-        <QuickGmbServices onOpenConsultation={openConsultation} />
-
-        {/* Mission Section */}
-        <section
-          id="mission"
-          className="mx-auto max-w-[1240px] px-6 md:px-10 py-24 md:py-32"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
-            {/* Left Column — Sticky under Navbar on Desktop */}
-            <div className="lg:col-span-4 lg:sticky lg:top-28">
-              <div className="flex items-center gap-3.5">
-                <span className="h-[3px] w-8 bg-[#F8D501] shrink-0" aria-hidden="true" />
-                <span className="font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#F8D501] font-bold bg-[#0B1B42] px-3 py-1">
-                  OUR MISSION
-                </span>
-              </div>
-
-              <h2 className="mt-6 font-serif text-[40px] sm:text-[48px] font-normal leading-[1.1] tracking-[-0.015em] text-[#0B1B42]">
-                Strategy first.
-                <br />
-                Ship fast.
-                <br />
-                <span className="underline decoration-[#F8D501] decoration-[5px] underline-offset-4">
-                  Real growth.
-                </span>
-              </h2>
-            </div>
-
-            {/* Right Editorial Narrative + 4 Numbered Pillars in Crisp White-Navy-Gold Cards */}
-            <div
-              data-mission-card
-              className="lg:col-span-8 bg-white/95 backdrop-blur-md p-8 sm:p-10 border-t-4 border-t-[#F8D501] border-x-2 border-b-2 border-[#0B1B42]/20 shadow-md"
-            >
-              <p className="text-[16px] sm:text-[17px] leading-[1.8] text-[#0F2352] font-medium mb-12">
-                {MISSION_INTRO}
-              </p>
-
-              <div className="border-t-2 border-[#0B1B42]/15 divide-y divide-[#0B1B42]/15 border-b-2">
-                {MISSION_PILLARS.map((pillar) => (
-                  <div
-                    key={pillar.index}
-                    data-mission-pillar
-                    className="grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6 py-7 items-start hover:bg-[#F4F7FC] transition-colors px-2 -mx-2"
-                  >
-                    <div className="sm:col-span-1 pt-0.5">
-                      <span
-                        data-pillar-badge
-                        className="inline-flex items-center justify-center bg-[#F8D501] text-[#0B1B42] font-mono text-[12px] font-extrabold px-2 py-0.5 border border-[#0B1B42]/25 tabular-nums"
-                      >
-                        {pillar.index}
-                      </span>
-                    </div>
-                    <h3 className="sm:col-span-4 font-serif text-[22px] font-bold leading-[1.28] text-[#0B1B42]">
-                      {pillar.title}
-                    </h3>
-                    <p className="sm:col-span-7 text-[14px] leading-[1.72] text-[#162E68] font-medium">
-                      {pillar.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Agency Comparison Matrix — IDM Senior Operators vs Traditional Agencies */}
-        <AgencyComparison />
-
-        {/* Selected Work Section */}
-        <section
-          id="work"
-          className="w-full border-y-2 border-[#0B1B42]/15 bg-[#EBF0F9]/90 backdrop-blur-md py-24 md:py-28"
+          className="w-full border-y-2 border-[#FECE03] bg-[#011D42] text-white py-8 md:py-10"
         >
           <div className="mx-auto max-w-[1240px] px-6 md:px-10">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
-              <div>
-                <div className="flex items-center gap-3.5">
-                  <span className="h-[3px] w-8 bg-[#F8D501] shrink-0" aria-hidden="true" />
-                  <span className="font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#F8D501] font-bold bg-[#0B1B42] px-3 py-1">
-                    SELECTED WORK
+            <p className="text-center font-sans text-[12.5px] uppercase tracking-[0.14em] text-[#FECE03] font-bold mb-6">
+              Trusted by High-Growth Brands Across India &amp; Worldwide
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+              {[...CLIENT_STRIP_ROW_1, ...CLIENT_STRIP_ROW_2].map((client) => (
+                <div
+                  key={client.id}
+                  data-client-item
+                  className="inline-flex items-center gap-2.5 text-white hover:text-[#FECE03] transition-colors duration-150"
+                >
+                  <GeometricEmblem emblem={client.emblem} className="h-4 w-4 text-[#FECE03]" />
+                  <span className="font-serif text-[17px] sm:text-[18px] font-bold tracking-tight">
+                    {client.name}
                   </span>
                 </div>
-                <h2 className="mt-5 font-serif text-[38px] sm:text-[46px] font-normal leading-[1.12] tracking-[-0.015em] text-[#0B1B42]">
-                  Proud to partner with
-                </h2>
-              </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-              <p className="max-w-[380px] text-[14px] leading-[1.68] text-[#0B1B42] font-medium bg-white/90 border-l-4 border-l-[#F8D501] border border-[#0B1B42]/15 px-4 py-3 shadow-xs">
-                A selection of active partnerships across healthcare, retail, real estate, EV mobility, and enterprise software.
+        {/* QUICK GMB SPEED FIXES — Strictly Placed Directly Beneath Client Partners */}
+        <QuickGmbServices onOpenConsultation={openConsultation} />
+
+        {/* INTERACTIVE 20-SECOND GROWTH & FIX FINDER */}
+        <GrowthFinderBar onOpenConsultation={openConsultation} />
+
+        {/* OUR MISSION & PILLARS */}
+        <section
+          id="mission"
+          aria-label="Our Mission and Operating Principles"
+          className="mx-auto max-w-[1240px] px-6 md:px-10 py-16 md:py-24"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <div className="lg:col-span-5 lg:sticky lg:top-28">
+              <p className="font-sans text-[12.5px] uppercase tracking-[0.09em] text-[#102D5E] font-bold">
+                Why IDM Exists
+              </p>
+              <h2 className="mt-2 font-serif text-[32px] sm:text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-[#011D42]">
+                Strategy first. Ship fast. Real growth.
+              </h2>
+              <p className="mt-4 text-[15.5px] leading-[1.65] text-[#132B5E] font-medium">
+                {MISSION_INTRO}
               </p>
             </div>
 
-            {/* 3x3 Crisp Bordered Grid */}
-            <div
-              data-work-grid
-              className="border-t-4 border-t-[#0B1B42] border-x-2 border-b-2 border-[#0B1B42]/20 bg-white backdrop-blur-sm shadow-md"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3">
-                {SELECTED_WORK.map((project, index) => {
-                  const isLastRowDesktop = index >= 6;
-                  const isLastItemMobile = index === SELECTED_WORK.length - 1;
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      data-work-card
-                      onClick={() => setSelectedProject(project)}
-                      className={`group text-left p-8 md:p-9 min-h-[220px] flex flex-col justify-between transition-all duration-200 hover:bg-[#FFFDF0] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0B1B42] ${
-                        !isLastItemMobile ? 'border-b border-[#0B1B42]/15' : ''
-                      } ${isLastRowDesktop ? 'md:border-b-0' : ''} ${
-                        index % 3 !== 2 ? 'md:border-r md:border-[#0B1B42]/15' : ''
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-4">
-                          <GeometricEmblem
-                            emblem={project.emblem}
-                            className="h-6 w-6 text-[#0B1B42] transition-transform duration-200 group-hover:scale-110"
-                          />
-                          <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-[#0B1B42] font-extrabold bg-[#F8D501] border border-[#0B1B42]/25 px-2.5 py-0.5 tabular-nums">
-                            {project.metricBadge}
-                          </span>
-                        </div>
-
-                        <h3 className="mt-7 font-serif text-[21px] font-bold leading-[1.25] text-[#0B1B42] group-hover:text-[#162E68] transition-colors">
-                          {project.name}
-                        </h3>
-                        <p className="mt-1.5 text-[13px] text-[#162E68] font-medium">{project.subtitle}</p>
-                      </div>
-
-                      <div className="mt-8 pt-4 border-t border-[#0B1B42]/10 flex items-center justify-between">
-                        <span className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#0B1B42] font-bold">
-                          {project.category}
-                        </span>
-                        <ArrowUpRight className="h-4 w-4 text-[#0B1B42]/60 group-hover:text-[#0B1B42] transition-colors" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="mt-8 text-center">
-              <button
-                type="button"
-                onClick={() => openConsultation('Full Case Studies')}
-                className="font-mono text-[11px] tracking-[0.22em] uppercase text-[#0B1B42] font-bold transition-colors duration-150 hover:bg-[#F8D501] px-4 py-2 border border-transparent hover:border-[#0B1B42] underline underline-offset-4"
-              >
-                FULL CASE STUDIES SHARED ON REQUEST →
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* 4 Tiered Growth Packages & Retainers in INR */}
-        <GrowthPackages onOpenConsultation={openConsultation} />
-
-        {/* Approach Section */}
-        <section
-          id="approach"
-          className="mx-auto max-w-[1240px] px-6 md:px-10 py-24 md:py-28"
-        >
-          <div className="flex items-center gap-3.5 mb-8">
-            <span className="h-[3px] w-8 bg-[#F8D501] shrink-0" aria-hidden="true" />
-            <span className="font-mono text-[10.5px] tracking-[0.18em] uppercase text-[#F8D501] font-bold bg-[#0B1B42] px-3 py-1">
-              APPROACH
-            </span>
-          </div>
-
-          <div className="h-[3px] w-full bg-[#0B1B42]/10 mb-8 overflow-hidden">
-            <div data-approach-line className="h-full w-full bg-[#F8D501]" />
-          </div>
-
-          <div data-approach-grid className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {APPROACH_STEPS.map((step, idx) => (
-              <div
-                key={step.kicker}
-                data-approach-card
-                className="border-t-4 border-t-[#F8D501] bg-white/95 backdrop-blur-sm p-8 border-x-2 border-b-2 border-[#0B1B42]/20 shadow-sm hover:border-[#0B1B42] hover:-translate-y-1 transition-all"
-              >
-                <div className="inline-flex items-center gap-2 bg-[#0B1B42] text-[#F8D501] px-2.5 py-1 font-mono text-[10px] tracking-[0.18em] uppercase font-bold">
-                  <span>0{idx + 1} · {step.kicker}</span>
-                </div>
-                <h3 className="mt-4 font-serif text-[24px] font-bold leading-[1.25] text-[#0B1B42]">
-                  {step.title}
-                </h3>
-                <p className="mt-4 text-[14px] leading-[1.74] text-[#162E68] font-medium">
-                  {step.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Authoritative FAQs Accordion */}
-        <FaqAccordion />
-
-        {/* Senior Leadership & Editorial Quote Section with IDM Official Crest */}
-        <section
-          data-leadership-section
-          className="mx-auto max-w-[1240px] px-6 md:px-10 pb-24 md:pb-28"
-        >
-          <div className="border-t-4 border-t-[#F8D501] border-x-2 border-b-2 border-[#0B1B42]/20 bg-white/95 backdrop-blur-md py-14 md:py-18 px-8 sm:px-12 shadow-md">
-            <div data-leader-header>
-              <div className="flex justify-center mb-6">
-                <BrandLogo variant="light" size="lg" />
-              </div>
-              <blockquote className="mx-auto max-w-[760px] text-center">
-                <p className="font-serif text-[26px] sm:text-[34px] font-normal leading-[1.32] text-[#0B1B42] text-balance">
-                  {SITE_INFO.founderQuote}
-                </p>
-              </blockquote>
-            </div>
-
-            {/* Senior Leadership Duo Grid */}
-            <div
-              data-leader-grid
-              className="mt-12 pt-10 border-t-2 border-[#0B1B42]/15 grid grid-cols-1 md:grid-cols-2 gap-6 max-w-[900px] mx-auto"
-            >
-              {LEADERSHIP.map((leader) => {
-                const isSanvika = leader.name.toLowerCase().includes('sanvika');
-                const photoSrc = isSanvika ? '/sanvika-avatar.png' : '/founder-raghavendra.jpg';
-
+            <div data-mission-card className="lg:col-span-7 idm-card p-6 sm:p-8 divide-y divide-[#011D42]/12">
+              {MISSION_PILLARS.map((pillar, idx) => {
+                const Icon = MISSION_ICONS[idx % MISSION_ICONS.length];
                 return (
                   <div
-                    key={leader.name}
-                    data-leader-card
-                    className="border-2 border-[#0B1B42]/20 bg-white p-6 flex flex-col justify-between shadow-sm hover:border-[#0B1B42] hover:shadow-lg transition-all text-left"
+                    key={pillar.title}
+                    data-mission-pillar
+                    className={`flex items-start gap-4 ${
+                      idx === 0 ? 'pb-5' : idx === MISSION_PILLARS.length - 1 ? 'pt-5' : 'py-5'
+                    }`}
                   >
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FFF5BE] text-[#011D42]">
+                      <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                    </span>
                     <div>
-                      <div className="flex items-center gap-4 mb-4">
-                        <div className="h-16 w-16 rounded-full overflow-hidden border-2 border-[#0B1B42] ring-2 ring-[#F8D501] bg-[#F4F7FC] shrink-0 shadow-xs">
-                          <img
-                            src={photoSrc}
-                            alt={leader.name}
-                            className="h-full w-full object-cover object-top"
-                          />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="font-serif text-[20px] font-bold text-[#0B1B42]">
-                              {leader.name}
-                            </h4>
-                            <span className="font-mono text-[9px] uppercase tracking-wider text-[#0B1B42] bg-[#F8D501] px-2 py-0.5 border border-[#0B1B42]/25 font-bold">
-                              LEADER
-                            </span>
-                          </div>
-                          <div className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-[#162E68] font-bold mt-0.5">
-                            {leader.role}
-                          </div>
-                        </div>
-                      </div>
-
-                      <p className="mt-2 text-[13.5px] leading-[1.65] text-[#0F2352] font-medium">
-                        {leader.bio}
+                      <h3 className="font-serif text-[20px] font-bold text-[#011D42]">
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-1 text-[14.5px] leading-[1.6] text-[#132B5E] font-medium">
+                        {pillar.description}
                       </p>
-                    </div>
-
-                    <div className="mt-6 pt-3.5 border-t border-[#0B1B42]/15 flex items-center justify-between text-[11px] font-mono text-[#0B1B42]">
-                      <span className="font-bold">IDM SMART TECH</span>
-                      <a
-                        href={`https://wa.me/918519837818?text=${encodeURIComponent(
-                          `Hi ${leader.name}, I would like to speak directly with leadership regarding my business growth.`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#0B1B42] bg-[#F8D501] hover:bg-[#0B1B42] hover:text-[#F8D501] px-3 py-1 border border-[#0B1B42]/30 font-bold inline-flex items-center gap-1.5 transition-colors"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        <span>CHAT ON WHATSAPP →</span>
-                      </a>
                     </div>
                   </div>
                 );
@@ -903,170 +565,381 @@ export default function App() {
             </div>
           </div>
         </section>
-      </main>
 
-      {/* Comprehensive IDM Brand Navy CTA & Footer with Logo Seal */}
-      <footer id="contact" className="relative z-10 w-full bg-[#071330] text-white border-t-4 border-t-[#F8D501]">
-        <div className="mx-auto max-w-[1240px] px-6 md:px-10">
-          {/* Upper Conversion Block */}
-          <div className="pt-24 pb-20 md:pt-28 md:pb-24 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
-            <div>
-              <div className="inline-block bg-[#F8D501] text-[#0B1B42] font-mono text-[10px] tracking-[0.2em] uppercase font-bold px-3 py-1">
-                FOR AMBITIOUS BRANDS
+        {/* WHY AMBITIOUS BRANDS SWITCH TO IDM */}
+        <AgencyComparison />
+
+        {/* SELECTED WORK — Metric-First Case Studies with Category Filter Tabs */}
+        <section
+          id="work"
+          aria-label="Selected Client Case Studies"
+          className="w-full border-y border-[#011D42]/12 bg-[#FFFFFF] py-16 md:py-24"
+        >
+          <div className="mx-auto max-w-[1240px] px-6 md:px-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 md:mb-12">
+              <div>
+                <p className="font-sans text-[12.5px] uppercase tracking-[0.09em] text-[#102D5E] font-bold">
+                  Verified Outcomes
+                </p>
+                <h2 className="mt-2 font-serif text-[32px] sm:text-[42px] font-bold leading-[1.12] tracking-[-0.02em] text-[#011D42]">
+                  Selected Client Results
+                </h2>
               </div>
-              <h2 className="mt-5 font-serif text-[40px] sm:text-[54px] font-normal leading-[1.12] tracking-[-0.015em] text-white text-balance max-w-[640px]">
-                Let&apos;s build your{' '}
-                <span className="italic text-[#F8D501] font-medium">success</span> story.
-              </h2>
-              <p className="mt-4 text-[15px] text-slate-200 max-w-[500px]">
-                Direct consultation with senior practitioners. No junior handoffs, no fluff.
+
+              {/* Filter Tabs */}
+              <div
+                role="tablist"
+                aria-label="Filter projects by service category"
+                className="flex flex-wrap gap-1.5 rounded-lg bg-[#F3EFE8] p-1 self-start lg:self-auto ring-1 ring-[#011D42]/10"
+              >
+                {WORK_FILTERS.map((tab) => {
+                  const active = workFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      role="tab"
+                      type="button"
+                      aria-selected={active}
+                      onClick={() => handleFilterChange(tab.id)}
+                      className={`idm-press rounded-md px-3.5 py-2 text-[13px] font-bold transition-[background-color,color,transform] duration-150 ${
+                        active
+                          ? 'bg-[#011D42] text-[#FECE03] shadow-xs'
+                          : 'text-[#132B5E] hover:text-[#011D42]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3-Column Scannable Case Cards */}
+            <div
+              data-work-grid
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+            >
+              {filteredProjects.map((project) => (
+                <div key={project.id} data-work-card className="group flex">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProject(project)}
+                    className="idm-card w-full p-6 text-left flex flex-col justify-between group-hover:-translate-y-1 bg-[#FAF8F5]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-5">
+                        <span className="rounded-md bg-white px-2.5 py-1 font-sans text-[12px] font-bold text-[#011D42] ring-1 ring-[#011D42]/12">
+                          {project.category}
+                        </span>
+                        <span className="rounded-md bg-[#011D42] text-[#FECE03] px-2.5 py-1 font-sans text-[12px] font-extrabold tabular-nums">
+                          {project.metricBadge}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#FFF5BE] text-[#011D42] shrink-0">
+                          <GeometricEmblem emblem={project.emblem} className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <h3 className="font-serif text-[21px] font-bold leading-snug text-[#011D42]">
+                            {project.name}
+                          </h3>
+                          <p className="text-[13px] font-semibold text-[#132B5E]">
+                            {project.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="mt-4 text-[14.5px] leading-[1.55] text-[#132B5E] font-medium">
+                        {project.shortImpact}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 pt-4 border-t border-[#011D42]/12 flex items-center justify-between text-[13.5px] font-bold text-[#011D42]">
+                      <span>Inspect Case Study</span>
+                      <ArrowUpRight
+                        className="h-4 w-4 text-[#011D42] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {workFilter === 'all' && SELECTED_WORK.length > 6 && (
+              <div className="mt-8 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllWork((prev) => !prev);
+                    requestAnimationFrame(() => ScrollTrigger.refresh());
+                  }}
+                  className="idm-press inline-flex items-center gap-2 rounded-md bg-[#FAF8F5] hover:bg-[#011D42] text-[#011D42] hover:text-[#FECE03] px-5 py-3 text-[13.5px] font-bold shadow-[var(--shadow-surface)] transition-[background-color,color,transform] duration-150"
+                >
+                  <span>
+                    {showAllWork
+                      ? 'Show 6 flagship results'
+                      : `View all ${SELECTED_WORK.length} client results`}
+                  </span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* INR GROWTH PACKAGES */}
+        <GrowthPackages onOpenConsultation={openConsultation} />
+
+        {/* 3-STEP EXECUTION APPROACH */}
+        <section
+          id="approach"
+          aria-label="Our 3-Step Execution Methodology"
+          className="mx-auto max-w-[1240px] px-6 md:px-10 py-16 md:py-24"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 md:mb-12">
+            <div>
+              <p className="font-sans text-[12.5px] uppercase tracking-[0.09em] text-[#102D5E] font-bold">
+                Execution Cadence
               </p>
+              <h2 className="mt-2 font-serif text-[32px] sm:text-[42px] font-bold leading-[1.12] tracking-[-0.02em] text-[#011D42]">
+                From audit to compounding growth
+              </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => openConsultation()}
-                className="inline-flex items-center justify-center border-2 border-[#F8D501] bg-[#F8D501] text-[#0B1B42] px-7 py-3.5 font-mono text-[11px] tracking-[0.16em] uppercase whitespace-nowrap font-extrabold hover:bg-white hover:border-white transition-colors shadow-md"
-              >
-                REQUEST CONSULTATION →
-              </button>
-
-              <a
-                href={SITE_INFO.whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 border-2 border-[#F8D501]/80 bg-[#0B1B42] text-[#F8D501] px-6 py-3.5 font-mono text-[11px] tracking-[0.16em] uppercase font-bold hover:bg-[#F8D501] hover:text-[#0B1B42] transition-all"
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>CHAT ON WHATSAPP</span>
-              </a>
-            </div>
+            <p className="text-[15px] text-[#132B5E] font-medium max-w-sm">
+              Zero bloated onboarding. Every engagement follows a three-stage rollout.
+            </p>
           </div>
 
-          {/* 4-Column Footer Directory with Official IDM Logo Badge */}
-          <div className="border-t border-white/15 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-            {/* Col 1: Brand & Credentials */}
-            <div>
+          <div data-approach-line className="h-[3px] w-full rounded-full bg-[#FECE03] mb-8" />
+
+          <div
+            data-approach-grid
+            className="grid grid-cols-1 md:grid-cols-3 gap-5"
+          >
+            {APPROACH_STEPS.map((step, index) => (
+              <article
+                key={step.title}
+                data-approach-card
+                className="idm-card p-6 sm:p-7 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center justify-center rounded-md bg-[#011D42] text-[#FECE03] px-2.5 py-1 font-sans text-[12px] font-bold tabular-nums">
+                      Step {index + 1}
+                    </span>
+                    <span className="rounded-md bg-[#FFF5BE] text-[#011D42] px-2.5 py-1 font-sans text-[12px] font-bold">
+                      {step.timing}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 font-serif text-[22px] font-bold text-[#011D42]">
+                    {step.title}
+                  </h3>
+
+                  <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[#132B5E] font-medium">
+                    {step.description}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* FAQ ACCORDION */}
+        <FaqAccordion />
+
+        {/* DUAL LEADERSHIP & FOUNDER QUOTE */}
+        <section
+          data-leadership-section
+          aria-label="Agency Leadership"
+          className="mx-auto max-w-[1240px] px-6 md:px-10 pb-16 md:pb-24"
+        >
+          <div className="rounded-xl bg-[#011D42] text-white shadow-[var(--shadow-navy-elevated)] p-8 md:p-10 mb-8 text-center">
+            <blockquote className="mx-auto max-w-3xl font-serif italic text-[22px] sm:text-[28px] leading-[1.35] text-white font-semibold">
+              {SITE_INFO.founderQuote}
+            </blockquote>
+            <p className="mt-4 font-sans text-[12.5px] uppercase tracking-[0.12em] text-[#FECE03] font-bold">
+              {SITE_INFO.founderName} &amp; {SITE_INFO.coFounderName} · Hyderabad
+            </p>
+          </div>
+
+          <div data-leader-grid className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {LEADERSHIP.map((leader) => {
+              const isSanvika = leader.name.toLowerCase().includes('sanvika');
+              return (
+                <article
+                  key={leader.name}
+                  data-leader-card
+                  className="idm-card p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-5"
+                >
+                  {isSanvika ? (
+                    <div className="h-16 w-16 rounded-full overflow-hidden shrink-0 outline outline-1 -outline-offset-1 outline-black/10 ring-2 ring-[#FECE03]">
+                      <img
+                        src="/sanvika-avatar.png"
+                        alt={leader.name}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#011D42] text-[#FECE03] font-serif text-[20px] font-bold ring-2 ring-[#FECE03]">
+                      RG
+                    </div>
+                  )}
+
+                  <div>
+                    <h3 className="font-serif text-[21px] font-bold text-[#011D42]">
+                      {leader.name}
+                    </h3>
+                    <p className="font-sans text-[12.5px] font-bold uppercase tracking-wider text-[#102D5E] mt-0.5">
+                      {leader.role}
+                    </p>
+                    <p className="mt-2.5 text-[14.5px] leading-[1.55] text-[#132B5E] font-medium">
+                      {leader.bio}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+
+      {/* DARK NAVY FOOTER */}
+      <footer
+        id="contact"
+        className="relative z-10 w-full bg-[#051633] text-white border-t-4 border-t-[#FECE03]"
+      >
+        <div className="mx-auto max-w-[1240px] px-6 md:px-10 pt-14 pb-28 sm:py-16 sm:pb-24">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/15">
+            {/* Brand Column */}
+            <div className="md:col-span-5 space-y-4">
               <BrandLogo variant="dark-badge" size="md" showWordmark showTagline />
-              <p className="mt-4 text-[13px] leading-[1.7] text-slate-300">
-                AI-powered digital marketing &amp; full-stack technology agency headquartered in Shamshabad, Hyderabad. Led by Raghavendra Goud &amp; Bantaram Sanvika.
+              <p className="max-w-sm text-[15px] leading-[1.65] text-[#F5F2EC] font-medium">
+                Performance marketing, Google Maps authority, conversion software, and AI workflows engineered for measurable revenue.
               </p>
-              <div className="mt-4 flex items-center gap-2 text-[12px] text-[#F8D501] font-mono font-bold">
-                <ShieldCheck className="h-4 w-4" />
-                <span>Google &amp; Meta Partner</span>
+
+              <div className="pt-2 flex flex-wrap gap-3">
+                <a
+                  href={SITE_INFO.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="idm-press inline-flex items-center gap-2 rounded-md bg-[#FECE03] hover:bg-white text-[#011D42] pl-3.5 pr-4 py-2.5 text-[13.5px] font-bold transition-[background-color,transform] duration-150"
+                >
+                  <MessageCircle className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                  <span>WhatsApp Us</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => openConsultation('Footer Consultation Request')}
+                  className="idm-press inline-flex items-center gap-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white pl-4 pr-3.5 py-2.5 text-[13.5px] font-bold transition-[background-color,transform] duration-150"
+                >
+                  <span>Schedule Audit</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                </button>
               </div>
             </div>
 
-            {/* Col 2: Physical Office & Google Maps Link */}
-            <div>
-              <div className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#F8D501] font-bold">
-                OFFICE &amp; LOCATION
-              </div>
-              <div className="mt-3.5 space-y-2 text-[13px] text-slate-200">
-                <p className="leading-[1.6]">{SITE_INFO.addressFull}</p>
-                <div className="pt-1">
+            {/* Direct Navigation */}
+            <div className="md:col-span-3 space-y-3">
+              <h3 className="font-sans text-[12.5px] uppercase tracking-[0.12em] text-[#FECE03] font-bold">
+                Quick Links
+              </h3>
+              <ul className="space-y-2.5 text-[14.5px] text-[#F5F2EC] font-medium">
+                <li>
+                  <a href="#gmb-services" className="hover:text-[#FECE03] transition-colors">
+                    GMB Speed Fixes
+                  </a>
+                </li>
+                <li>
+                  <a href="#comparison" className="hover:text-[#FECE03] transition-colors">
+                    Why IDM Smart Tech
+                  </a>
+                </li>
+                <li>
+                  <a href="#work" className="hover:text-[#FECE03] transition-colors">
+                    Client Case Studies
+                  </a>
+                </li>
+                <li>
+                  <a href="#packages" className="hover:text-[#FECE03] transition-colors">
+                    INR Growth Packages
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" className="hover:text-[#FECE03] transition-colors">
+                    Common Questions
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Contact Details */}
+            <div className="md:col-span-4 space-y-3">
+              <h3 className="font-sans text-[12.5px] uppercase tracking-[0.12em] text-[#FECE03] font-bold">
+                Hyderabad Headquarters
+              </h3>
+              <ul className="space-y-3 text-[14.5px] text-[#F5F2EC] font-medium">
+                <li className="flex items-start gap-2.5">
+                  <MapPin className="h-4 w-4 text-[#FECE03] shrink-0 mt-1" strokeWidth={2.1} aria-hidden="true" />
                   <a
                     href={SITE_INFO.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#F8D501] hover:text-white transition-colors text-[12px] font-mono tracking-wider font-bold"
+                    className="hover:text-[#FECE03] transition-colors leading-[1.55]"
                   >
-                    <MapPin className="h-3.5 w-3.5" />
-                    <span>VIEW ON GOOGLE MAPS →</span>
+                    {SITE_INFO.addressFull}
                   </a>
-                </div>
-                <div className="pt-2 text-[12px] text-slate-300 flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-[#F8D501]" />
-                  <span>{SITE_INFO.businessHours}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Col 3: Direct Inquiries & WhatsApp */}
-            <div>
-              <div className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#F8D501] font-bold">
-                DIRECT CHANNELS
-              </div>
-              <div className="mt-3.5 space-y-2.5 text-[13px] text-slate-200">
-                <div>
-                  <a
-                    href={`mailto:${SITE_INFO.email}`}
-                    className="inline-flex items-center gap-2 transition-colors hover:text-[#F8D501]"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-[#F8D501]" />
-                    <span>{SITE_INFO.email}</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Phone className="h-4 w-4 text-[#FECE03] shrink-0" strokeWidth={2.1} aria-hidden="true" />
+                  <a href={SITE_INFO.phoneHref} className="hover:text-[#FECE03] transition-colors tabular-nums">
+                    {SITE_INFO.phoneDisplay}
                   </a>
-                </div>
-                <div>
-                  <a
-                    href={SITE_INFO.phoneHref}
-                    className="inline-flex items-center gap-2 tabular-nums transition-colors hover:text-[#F8D501]"
-                  >
-                    <Phone className="h-3.5 w-3.5 text-[#F8D501]" />
-                    <span>{SITE_INFO.phoneDisplay}</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 text-[#FECE03] shrink-0" strokeWidth={2.1} aria-hidden="true" />
+                  <a href={`mailto:${SITE_INFO.email}`} className="hover:text-[#FECE03] transition-colors">
+                    {SITE_INFO.email}
                   </a>
-                </div>
-                <div>
-                  <a
-                    href={SITE_INFO.whatsappHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-[#F8D501] transition-colors hover:text-white font-bold"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>WhatsApp Direct (+91 85198 37818)</span>
-                  </a>
-                </div>
-                <p className="text-[11.5px] text-slate-300 pt-1">
-                  Response SLA: {SITE_INFO.responseSla}
-                </p>
-              </div>
-            </div>
-
-            {/* Col 4: Full Capabilities Stack */}
-            <div>
-              <div className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#F8D501] font-bold">
-                CAPABILITIES
-              </div>
-              <div className="mt-3.5 space-y-1.5 text-[13px] text-slate-200">
-                <p>SEO &amp; Local 3-Pack Maps</p>
-                <p>Google &amp; Meta ROI Ads</p>
-                <p>Websites &amp; Headless E-Comm</p>
-                <p>Flutter &amp; React Native Apps</p>
-                <p>Custom ERP &amp; CRM Architecture</p>
-                <p className="text-[#F8D501] font-medium">WhatsApp AI Lead Pipelines</p>
-              </div>
+                </li>
+              </ul>
             </div>
           </div>
 
-          {/* Bottom Legal Row — Positioned clear of the bottom-right floating Founder Avatar */}
-          <div className="border-t border-white/15 pt-7 pb-24 sm:pb-8 md:pr-[440px] flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-start gap-x-6 gap-y-3 font-mono text-[10px] tracking-[0.18em] uppercase text-slate-300">
-            <div>© 2026 IDM SMART TECH. ALL RIGHTS RESERVED.</div>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[#F8D501] font-bold">GOOGLE &amp; META PARTNER</span>
-              <span aria-hidden="true">·</span>
+          <div className="pt-7 pr-16 sm:pr-72 lg:pr-80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13.5px] text-[#F5F2EC]">
+            <div className="flex items-center gap-2 font-medium">
+              <CheckCircle2 className="h-4 w-4 text-[#FECE03]" strokeWidth={2.1} aria-hidden="true" />
+              <span>© {new Date().getFullYear()} {SITE_INFO.brand}. All rights reserved.</span>
+            </div>
+
+            <div className="flex items-center gap-5 font-semibold">
               <button
                 type="button"
                 onClick={() => setLegalTab('privacy')}
-                className="transition-colors hover:text-[#F8D501] uppercase"
+                className="hover:text-[#FECE03] transition-colors"
               >
-                PRIVACY POLICY
+                Privacy Policy
               </button>
-              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => setLegalTab('terms')}
-                className="transition-colors hover:text-[#F8D501] uppercase"
+                className="hover:text-[#FECE03] transition-colors"
               >
-                TERMS OF SERVICE
+                Terms of Engagement
               </button>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* Interactive Editorial Modals */}
+      {/* Floating Bantaram Sanvika 3D Avatar Widget */}
+      <FounderAvatarWidget onOpenConsultation={openConsultation} />
+
+      {/* Lazy Dialogs */}
       <CaseStudyModal
         project={selectedProject}
         onClose={() => setSelectedProject(null)}
@@ -1081,3 +954,5 @@ export default function App() {
     </div>
   );
 }
+
+export default App;
