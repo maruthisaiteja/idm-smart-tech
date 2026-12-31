@@ -25,7 +25,29 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
 
     gsap.ticker.add(update);
 
+    let rafId = 0;
+    const handleResize = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+    };
+
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) {
+          ScrollTrigger.refresh();
+        }
+      });
+    }
+
     return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', handleResize);
       gsap.ticker.remove(update);
     };
   }, []);
@@ -36,7 +58,8 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
       ref={lenisRef}
       options={{
         autoRaf: false,
-        lerp: 0.085,
+        lerp: 0.09,
+        wheelMultiplier: 0.95,
         smoothWheel: true,
         anchors: { offset: -84 },
         stopInertiaOnNavigate: true,

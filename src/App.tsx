@@ -1,69 +1,196 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useLenis } from 'lenis/react';
 import {
   ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
   Menu,
   X,
   MessageCircle,
   MapPin,
   Phone,
   Mail,
-  Target,
-  ShieldCheck,
-  Layers,
-  BarChart3,
-  Star,
+  CheckCircle2,
 } from 'lucide-react';
 import { gsap, ScrollTrigger, useGSAP } from './lib/gsapSetup';
 import {
+  buildHashUrl,
+  resolveRouteFromLocation,
+  type AppRoute,
+} from './lib/router';
+import { AnimatePresence, motion } from 'motion/react';
+import {
   APPROACH_STEPS,
-  CLIENT_STRIP_ROW_1,
-  CLIENT_STRIP_ROW_2,
   HERO_STATS,
-  LEADERSHIP,
-  MISSION_INTRO,
-  MISSION_PILLARS,
   SELECTED_WORK,
   SITE_INFO,
   type ProjectItem,
-  type WorkFilterGroup,
 } from './data/idmContent';
-import { GeometricEmblem } from './components/GeometricEmblem';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { ConsultationModal } from './components/ConsultationModal';
 import { LegalModal, type LegalTab } from './components/LegalModal';
 import { FounderAvatarWidget } from './components/FounderAvatarWidget';
 import { QuickGmbServices } from './components/QuickGmbServices';
-import { GrowthFinderBar } from './components/GrowthFinderBar';
-import { AgencyComparison } from './components/AgencyComparison';
 import { GrowthPackages } from './components/GrowthPackages';
 import { FaqAccordion } from './components/FaqAccordion';
 import { BrandLogo } from './components/BrandLogo';
+import {
+  CornerButton,
+  MagneticWrap,
+  SpotlightNav,
+  TextRoll,
+  TiltCard,
+} from './components/MotionPrimitives';
+import { ClientLogoMarquee } from './components/ClientLogoMarquee';
+import { ServicesMegaMenu } from './components/ServicesMegaMenu';
+import { HeroMetricBaseline } from './components/HeroTelemetryShowcase';
+import { WorkShowcase } from './components/WorkShowcase';
+import {
+  ServicesCarousel,
+  TestimonialShutterCarousel,
+} from './components/Carousels';
+import { ServicesHubPage } from './components/ServicesHubPage';
+import { ServiceDetailPage } from './components/ServiceDetailPage';
+import { AuditCaptureBar } from './components/AuditCaptureBar';
+import { IndustriesWeServe } from './components/IndustriesWeServe';
 
-const MISSION_ICONS = [Target, ShieldCheck, Layers, BarChart3];
+const NAV_ITEMS = [
+  { label: 'Services', href: '#/services' },
+  { label: 'GBP Solutions', href: '#gmb-services' },
+  { label: 'Work', href: '#work' },
+  { label: 'Packages', href: '#packages' },
+  { label: 'FAQ', href: '#faq' },
+];
 
-const WORK_FILTERS: { id: WorkFilterGroup; label: string }[] = [
-  { id: 'all', label: 'All Work' },
-  { id: 'local', label: 'Local SEO & GMB' },
-  { id: 'paid', label: 'Paid Media' },
-  { id: 'build', label: 'Web, Apps & ERP' },
+const HERO_SLIDES = [
+  {
+    id: 'marketing' as const,
+    tab: '01 Marketing',
+    line1: 'Marketing & technology',
+    line2Prefix: 'built for',
+    highlight: 'measurable',
+    line2Suffix: 'growth',
+    lead: 'Google Maps authority, high-ROAS paid media, and SEO engineered for real revenue.',
+    image: './hero-growth-sculpture.jpg',
+    imageAlt: 'IDM Smart Tech marketing strategists collaborating in our sunlit studio',
+    badges: [
+      { metric: '+287%', label: 'Google Maps & Calls' },
+      { metric: '5.2x', label: 'Blended ROAS' },
+    ],
+  },
+  {
+    id: 'technology' as const,
+    tab: '02 Technology',
+    line1: 'Web, apps & AI',
+    line2Prefix: 'built for',
+    highlight: 'scalable',
+    line2Suffix: 'growth',
+    lead: 'Fast websites, mobile apps, custom CRM/ERP, and AI workflows shipped in-house.',
+    image: './web-mobile-engineering.jpg',
+    imageAlt: 'IDM Smart Tech engineers and product designers reviewing web and mobile software',
+    badges: [
+      { metric: 'Sub-2s', label: 'Core Web Vitals' },
+      { metric: 'Full-Stack', label: 'Custom CRM, Apps & AI' },
+    ],
+  },
 ];
 
 export function App() {
+  const [route, setRoute] = useState<AppRoute>(() => resolveRouteFromLocation());
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [consultationOpen, setConsultationOpen] = useState(false);
   const [consultationTopic, setConsultationTopic] = useState('');
   const [legalTab, setLegalTab] = useState<LegalTab>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [workFilter, setWorkFilter] = useState<WorkFilterGroup>('all');
-  const [showAllWork, setShowAllWork] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const pendingSectionRef = useRef<string | null>(null);
+  const megaMenuTimerRef = useRef<number | null>(null);
   const lenis = useLenis();
 
-  // Pause Lenis background scroll whenever a modal or mobile drawer is open
+  const openMegaMenu = () => {
+    if (megaMenuTimerRef.current) {
+      window.clearTimeout(megaMenuTimerRef.current);
+      megaMenuTimerRef.current = null;
+    }
+    setMegaMenuOpen(true);
+  };
+
+  const scheduleCloseMegaMenu = () => {
+    if (megaMenuTimerRef.current) {
+      window.clearTimeout(megaMenuTimerRef.current);
+    }
+    megaMenuTimerRef.current = window.setTimeout(() => {
+      setMegaMenuOpen(false);
+    }, 140);
+  };
+
+  // OriginKit-inspired floating navigation morph on scroll
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Keep hybrid hash/path routes synchronized on browser navigation
+  useEffect(() => {
+    const syncRoute = () => {
+      setRoute(resolveRouteFromLocation());
+    };
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
+
+  // Update document title and restore clean scroll / ScrollTrigger offsets per view
+  useEffect(() => {
+    if (route.type === 'services-hub') {
+      document.title = 'All Services — Full-Stack Growth & AI | IDM Smart Tech';
+    } else if (route.type === 'service-detail') {
+      document.title = `${route.service.shortName} | IDM Smart Tech`;
+    } else {
+      document.title = 'IDM Smart Tech | Marketing & Technology Agency for Measurable Growth';
+    }
+
+    if (route.type !== 'home') {
+      if (lenis) {
+        lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+
+    if (pendingSectionRef.current) {
+      const targetId = pendingSectionRef.current;
+      pendingSectionRef.current = null;
+      requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+        const el = document.getElementById(targetId);
+        if (el) {
+          if (lenis) {
+            lenis.scrollTo(el, { offset: -76 });
+          } else {
+            el.scrollIntoView({ behavior: 'smooth' });
+          }
+        }
+      });
+    } else {
+      requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+    }
+  }, [route, lenis]);
+
+  // Pause Lenis smooth scrolling whenever a modal or mobile drawer is open
   useEffect(() => {
     if (!lenis) return;
     const isLocked = Boolean(selectedProject || consultationOpen || legalTab || mobileNavOpen);
@@ -74,9 +201,18 @@ export function App() {
     }
   }, [lenis, selectedProject, consultationOpen, legalTab, mobileNavOpen]);
 
+  // Gently cycle the 2-slide Hero when on homepage and not hovered
+  useEffect(() => {
+    if (route.type !== 'home' || heroPaused) return;
+    const id = window.setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6500);
+    return () => window.clearInterval(id);
+  }, [route.type, heroPaused]);
+
   useGSAP(
     () => {
-      // 1. Top reading progress bar synchronized with page scroll
+      // 1. Top reading progress spine synchronized cleanly with Lenis scroll
       gsap.to('[data-scroll-progress]', {
         scaleX: 1,
         ease: 'none',
@@ -88,114 +224,99 @@ export function App() {
         },
       });
 
-      // 2. Hero staggered entrance
-      gsap.from('[data-hero-reveal]', {
-        y: 16,
-        opacity: 0.85,
-        duration: 0.5,
-        stagger: 0.06,
-        ease: 'expo.out',
+      if (route.type !== 'home') {
+        return;
+      }
+
+      // 2. Hero Masked Line Choreography
+      gsap.from('[data-hero-line]', {
+        yPercent: 105,
+        duration: 0.78,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+
+      // 3. Hero Sun Yellow Highlight Sweep
+      gsap.from('[data-hero-highlight]', {
+        clipPath: 'inset(0 100% 0 0)',
+        duration: 0.65,
+        delay: 0.24,
+        ease: 'power3.out',
+        clearProps: 'clipPath',
+      });
+
+      // 4. Hero Subcopy & CTAs
+      gsap.from('[data-hero-fade]', {
+        y: 18,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.09,
+        delay: 0.14,
+        ease: 'power3.out',
         clearProps: 'transform,opacity',
       });
 
-      // 3. Hero KPI counter rollups
-      const statTargets = gsap.utils.toArray<HTMLElement>('[data-stat-value]');
-      statTargets.forEach((el) => {
-        const raw = el.dataset.target || el.textContent || '';
-        const match = raw.match(/^([^0-9]*)([0-9]+)(.*)$/);
-        if (!match) return;
-        const [, prefix, numStr, suffix] = match;
-        const endVal = parseInt(numStr, 10);
-        const counter = { val: 0 };
+      // 5. Hero Photo Shutter Reveal
+      gsap.from('[data-hero-visual]', {
+        clipPath: 'inset(5% 0% 0% 0%)',
+        scale: 1.05,
+        duration: 0.85,
+        delay: 0.1,
+        ease: 'power3.out',
+        clearProps: 'clipPath,transform',
+      });
 
-        gsap.to(counter, {
-          val: endVal,
-          duration: 1.15,
-          ease: 'power2.out',
+      // Desktop-only subtle scrubbed parallax on Hero Photo
+      if (window.matchMedia('(min-width: 1024px)').matches) {
+        gsap.fromTo(
+          '[data-hero-parallax]',
+          { yPercent: -2 },
+          {
+            yPercent: 4,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '[data-hero-section]',
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+
+      // 6. Approach Scroll-Scrubbed Golden SVG Connector Spine
+      const spine = document.querySelector<SVGPathElement>('[data-approach-svg-line]');
+      if (spine) {
+        const len = spine.getTotalLength();
+        gsap.set(spine, { strokeDasharray: len, strokeDashoffset: len });
+        gsap.to(spine, {
+          strokeDashoffset: 0,
+          ease: 'none',
           scrollTrigger: {
-            trigger: el,
-            start: 'top 96%',
-            once: true,
-          },
-          onUpdate: () => {
-            el.textContent = `${prefix}${Math.round(counter.val)}${suffix}`;
+            trigger: '[data-approach-grid]',
+            start: 'top 86%',
+            end: 'bottom 68%',
+            scrub: 0.4,
           },
         });
-      });
-
-      // 4. Client strip reveal
-      gsap.from('[data-client-item]', {
-        y: 10,
-        opacity: 0.85,
-        duration: 0.35,
-        stagger: 0.03,
-        ease: 'expo.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '[data-client-strip]',
-          start: 'top 97%',
-          once: true,
-        },
-      });
-
-      // 5. Mission pillars reveal
-      gsap.from('[data-mission-pillar]', {
-        y: 12,
-        opacity: 0.85,
-        duration: 0.38,
-        stagger: 0.05,
-        ease: 'expo.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '[data-mission-card]',
-          start: 'top 97%',
-          once: true,
-        },
-      });
-
-      // 6. Approach progress track & step cards
-      gsap.from('[data-approach-line]', {
-        scaleX: 0,
-        transformOrigin: 'left center',
-        duration: 0.65,
-        ease: 'expo.out',
-        scrollTrigger: {
-          trigger: '[data-approach-grid]',
-          start: 'top 96%',
-          once: true,
-        },
-      });
+      }
 
       gsap.from('[data-approach-card]', {
-        y: 14,
-        opacity: 0.85,
-        duration: 0.38,
-        stagger: 0.06,
-        ease: 'expo.out',
+        y: 22,
+        opacity: 0,
+        duration: 0.52,
+        stagger: 0.1,
+        ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: '[data-approach-grid]',
-          start: 'top 97%',
-          once: true,
-        },
-      });
-
-      // 7. Leadership entrance
-      gsap.from('[data-leader-card]', {
-        y: 14,
-        opacity: 0.9,
-        duration: 0.38,
-        stagger: 0.06,
-        ease: 'expo.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '[data-leader-grid]',
-          start: 'top 97%',
+          start: 'top 88%',
           once: true,
         },
       });
     },
-    { scope: rootRef }
+    { scope: rootRef, dependencies: [route.type], revertOnUpdate: true }
   );
 
   const openConsultation = (topic = '') => {
@@ -203,89 +324,145 @@ export function App() {
     setConsultationOpen(true);
   };
 
-  const filteredProjects =
-    workFilter === 'all'
-      ? showAllWork
-        ? SELECTED_WORK
-        : SELECTED_WORK.filter((p) => p.featured)
-      : SELECTED_WORK.filter((p) => p.filterGroup === workFilter);
-
-  const handleFilterChange = (group: WorkFilterGroup) => {
-    setWorkFilter(group);
-    requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
+  const navigateToPath = (path: string) => {
+    pendingSectionRef.current = null;
+    setMobileNavOpen(false);
+    const nextHash = buildHashUrl(path);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    } else {
+      setRoute(resolveRouteFromLocation());
+    }
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
   };
+
+  const navigateToHomeSection = (sectionHref: string) => {
+    const targetId = sectionHref.replace(/^#/, '');
+    setMobileNavOpen(false);
+    if (route.type !== 'home') {
+      pendingSectionRef.current = targetId;
+      window.location.hash = buildHashUrl('/');
+      return;
+    }
+    const targetEl = document.getElementById(targetId);
+    if (targetEl) {
+      if (lenis) {
+        lenis.scrollTo(targetEl, { offset: -76 });
+      } else {
+        targetEl.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  };
+
+  const handleNavItemClick = (
+    item: { label: string; href: string },
+    e: MouseEvent<HTMLAnchorElement>
+  ) => {
+    e.preventDefault();
+    if (item.href.startsWith('#/')) {
+      navigateToPath(item.href.slice(1));
+      return;
+    }
+    navigateToHomeSection(item.href);
+  };
+
+  const activeNavHref =
+    route.type === 'services-hub' || route.type === 'service-detail' ? '#/services' : undefined;
+
+  const activeSlide = HERO_SLIDES[heroSlideIdx] ?? HERO_SLIDES[0];
 
   return (
     <div ref={rootRef} className="relative min-h-screen bg-[#FAF8F5] text-[#011D42]">
-      {/* Top Sticky Navbar */}
-      <header className="sticky top-0 z-40 w-full bg-white/96 backdrop-blur-md border-b border-[#011D42]/12 shadow-xs">
+      {/* OriginKit Scrolled Floating Navigation Rail + VengeanceUI Spotlight + Skiper-UI TextRoll */}
+      <header
+        className={`sticky top-0 z-40 w-full transition-[padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          isScrolled ? 'px-3 sm:px-6 pt-2.5' : 'px-0 pt-0'
+        }`}
+      >
         <div
-          data-scroll-progress
-          aria-hidden="true"
-          className="absolute bottom-0 left-0 h-[3px] w-full origin-left scale-x-0 bg-[#FECE03] pointer-events-none z-10"
-        />
+          className={`relative mx-auto overflow-hidden transition-[max-width,border-radius,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+            isScrolled
+              ? 'max-w-[1180px] rounded-2xl bg-white/95 backdrop-blur-md shadow-[var(--shadow-surface-hover)] ring-1 ring-[#011D42]/12'
+              : 'max-w-full bg-white/94 backdrop-blur-md border-b border-[#011D42]/8'
+          }`}
+        >
+          <div
+            data-scroll-progress
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 h-[2px] w-full origin-left scale-x-0 bg-[#FECE03] pointer-events-none z-10"
+          />
 
-        <div className="mx-auto max-w-[1240px] px-6 md:px-10 h-[76px] flex items-center justify-between gap-4">
-          <a href="#top" className="focus-visible:outline-none">
+          <div
+            className={`mx-auto max-w-[1240px] px-5 md:px-8 flex items-center justify-between gap-4 transition-[height] duration-300 ${
+              isScrolled ? 'h-[66px]' : 'h-[76px]'
+            }`}
+          >
+          <a
+            href="#/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateToPath('/');
+            }}
+            className="focus-visible:outline-none"
+          >
             <BrandLogo variant="light" size="sm" showWordmark showTagline />
           </a>
 
-          {/* Primary Nav: Streamlined 4 Core Destinations with crisp legible contrast */}
-          <nav
-            aria-label="Main navigation"
-            className="hidden lg:flex items-center gap-8 text-[14.5px] font-bold text-[#011D42]"
-          >
-            <a href="#gmb-services" className="hover:text-[#102D5E] transition-colors py-1">
-              Services
-            </a>
-            <a href="#work" className="hover:text-[#102D5E] transition-colors py-1">
-              Work
-            </a>
-            <a href="#packages" className="hover:text-[#102D5E] transition-colors py-1">
-              Packages
-            </a>
-            <a href="#faq" className="hover:text-[#102D5E] transition-colors py-1">
-              FAQ
-            </a>
-          </nav>
+          {/* Interactive Spotlight Capsule with TextRoll items + Hover Services MegaMenu */}
+          <SpotlightNav
+            items={NAV_ITEMS}
+            activeHref={activeNavHref}
+            onItemClick={(item, e) => {
+              setMegaMenuOpen(false);
+              handleNavItemClick(item, e);
+            }}
+            onItemHover={(item) => {
+              if (item?.label === 'Services') {
+                openMegaMenu();
+              } else {
+                scheduleCloseMegaMenu();
+              }
+            }}
+          />
 
-          {/* Header Actions: 1 Secondary WhatsApp + 1 Primary CTA */}
-          <div className="hidden sm:flex items-center gap-2.5">
+          {/* Header Actions */}
+          <div className="hidden sm:flex items-center gap-3">
             <a
               href={SITE_INFO.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Message IDM Smart Tech on WhatsApp"
-              className="idm-press inline-flex items-center gap-2 rounded-md bg-[#F3EFE8] hover:bg-[#FFF5BE] text-[#011D42] pl-3.5 pr-4 py-2.5 text-[13.5px] font-bold transition-[background-color,transform] duration-150"
+              className="group idm-press inline-flex items-center gap-2 rounded-md bg-white hover:bg-[#FFFBEB] text-[#011D42] ring-1 ring-[#011D42]/12 pl-3.5 pr-4 py-2.5 text-[13.5px] font-semibold transition-[background-color,transform] duration-150"
             >
-              <MessageCircle className="h-4 w-4 text-[#011D42]" strokeWidth={2.1} aria-hidden="true" />
-              <span>WhatsApp</span>
+              <MessageCircle className="h-4 w-4 text-[#011D42]" strokeWidth={1.85} aria-hidden="true" />
+              <TextRoll label="WhatsApp" />
             </a>
 
-            <button
-              type="button"
+            <CornerButton
+              variant="navy"
               onClick={() => openConsultation('Free Growth & Audit Session')}
-              className="idm-press inline-flex items-center gap-1.5 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03] pl-4 pr-3.5 py-2.5 text-[13.5px] font-bold shadow-xs transition-[background-color,transform] duration-150"
+              className="py-2.5 text-[13.5px]"
             >
-              <span>Book Free Audit</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
-            </button>
+              Book Free Audit
+            </CornerButton>
           </div>
 
-          {/* Mobile Menu Toggle (min 44x44px hit target) */}
+          {/* Mobile Menu Toggle (44x44px minimum target) */}
           <button
             type="button"
             onClick={() => setMobileNavOpen((prev) => !prev)}
             aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileNavOpen}
-            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#F3EFE8] text-[#011D42]"
+            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg bg-white ring-1 ring-[#011D42]/12 text-[#011D42]"
           >
             {mobileNavOpen ? (
-              <X className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+              <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             ) : (
-              <Menu className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+              <Menu className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -294,21 +471,19 @@ export function App() {
         {mobileNavOpen && (
           <div
             data-lenis-prevent
-            className="lg:hidden border-t border-[#011D42]/12 bg-white px-6 py-5 shadow-lg space-y-4"
+            className="lg:hidden border-t border-[#011D42]/10 bg-white px-6 py-5 shadow-lg space-y-4"
           >
-            <nav className="flex flex-col gap-3 text-[15px] font-bold text-[#011D42]">
-              <a href="#gmb-services" onClick={() => setMobileNavOpen(false)} className="py-1.5">
-                GMB &amp; Quick Fixes
-              </a>
-              <a href="#work" onClick={() => setMobileNavOpen(false)} className="py-1.5">
-                Case Studies
-              </a>
-              <a href="#packages" onClick={() => setMobileNavOpen(false)} className="py-1.5">
-                INR Packages
-              </a>
-              <a href="#faq" onClick={() => setMobileNavOpen(false)} className="py-1.5">
-                FAQ
-              </a>
+            <nav className="flex flex-col gap-3 text-[15px] font-semibold text-[#011D42]">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={(e) => handleNavItemClick(item, e)}
+                  className="py-1.5"
+                >
+                  {item.label}
+                </a>
+              ))}
             </nav>
 
             <div className="grid grid-cols-2 gap-2.5 pt-2">
@@ -316,9 +491,9 @@ export function App() {
                 href={SITE_INFO.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="idm-press inline-flex items-center justify-center gap-2 rounded-md bg-[#F3EFE8] text-[#011D42] py-3 text-[13.5px] font-bold"
+                className="idm-press inline-flex items-center justify-center gap-2 rounded-md bg-[#F3EFE8] text-[#011D42] py-3 text-[13.5px] font-semibold"
               >
-                <MessageCircle className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                <MessageCircle className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                 <span>WhatsApp</span>
               </a>
 
@@ -328,497 +503,348 @@ export function App() {
                   setMobileNavOpen(false);
                   openConsultation('Free Growth & Audit Session');
                 }}
-                className="idm-press inline-flex items-center justify-center gap-1.5 rounded-md bg-[#011D42] text-[#FECE03] py-3 text-[13.5px] font-bold"
+                className="idm-press inline-flex items-center justify-center gap-1.5 rounded-md bg-[#011D42] text-[#FECE03] py-3 text-[13.5px] font-semibold"
               >
                 <span>Free Audit</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
           </div>
         )}
+        </div>
+
+        {/* Hover-Activated 21st.dev Services Mega Menu */}
+        <ServicesMegaMenu
+          isOpen={megaMenuOpen}
+          onMouseEnter={openMegaMenu}
+          onMouseLeave={scheduleCloseMegaMenu}
+          onSelectService={(slug) => {
+            setMegaMenuOpen(false);
+            navigateToPath(`/services/${slug}`);
+          }}
+          onOpenServicesHub={() => {
+            setMegaMenuOpen(false);
+            navigateToPath('/services');
+          }}
+          onOpenSpeedFixes={() => {
+            setMegaMenuOpen(false);
+            navigateToHomeSection('#gmb-services');
+          }}
+        />
       </header>
 
       <main id="top" className="relative z-10">
-        {/* HERO SECTION — Warm Milky White Backdrop + Logo-Matched Authority Stage */}
-        <section className="mx-auto max-w-[1240px] px-6 md:px-10 pt-10 md:pt-18 pb-12 md:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-7">
-              <h1
-                data-hero-reveal
-                className="font-serif text-[38px] sm:text-[52px] lg:text-[62px] font-bold leading-[1.24] sm:leading-[1.2] tracking-[-0.02em] text-[#011D42]"
-              >
-                Marketing and technology built for{' '}
-                <span className="inline-block rounded-xl bg-[#011D42] px-3.5 py-0.5 leading-[1.08] italic font-bold text-[#FECE03] shadow-sm align-baseline">
-                  measurable
-                </span>{' '}
-                growth
-              </h1>
+        {route.type === 'services-hub' ? (
+          <ServicesHubPage
+            onBackHome={() => navigateToPath('/')}
+            onSelectService={(slug) => navigateToPath(`/services/${slug}`)}
+            onOpenConsultation={openConsultation}
+          />
+        ) : route.type === 'service-detail' ? (
+          <ServiceDetailPage
+            key={route.service.slug}
+            service={route.service}
+            onBackHome={() => navigateToPath('/')}
+            onNavigateServicesHub={() => navigateToPath('/services')}
+            onSelectService={(slug) => navigateToPath(`/services/${slug}`)}
+            onOpenConsultation={openConsultation}
+          />
+        ) : (
+          <>
+            {/* 1. HERO — Clean Webrocz-Inspired 2-Slide Full-Viewport Split */}
+            <section
+              data-hero-section
+              onMouseEnter={() => setHeroPaused(true)}
+              onMouseLeave={() => setHeroPaused(false)}
+              className="idm-hero-glow relative w-full min-h-[calc(100vh-152px)] flex items-center bg-[#FAF8F5] overflow-x-clip"
+            >
+              <div className="mx-auto w-full max-w-[1360px] px-6 md:px-10 py-10 lg:py-12">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  {/* Left 6 Cols: 2-Slide Switcher + Animated Headline + Clean CTA Pair */}
+                  <div className="lg:col-span-6 space-y-6">
+                    <div
+                      data-hero-fade
+                      role="tablist"
+                      aria-label="Hero focus areas"
+                      className="inline-flex items-center rounded-full bg-white p-1 ring-1 ring-[#011D42]/12 shadow-xs"
+                    >
+                      {HERO_SLIDES.map((slide, idx) => {
+                        const isActive = idx === heroSlideIdx;
+                        return (
+                          <button
+                            key={slide.id}
+                            role="tab"
+                            type="button"
+                            aria-selected={isActive}
+                            onClick={() => setHeroSlideIdx(idx)}
+                            className={`relative rounded-full px-4 py-1.5 font-mono text-[12px] font-semibold transition-colors duration-150 ${
+                              isActive ? 'text-[#FECE03]' : 'text-[#132B5E] hover:text-[#011D42]'
+                            }`}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="hero-slide-pill"
+                                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                className="absolute inset-0 rounded-full bg-[#011D42]"
+                              />
+                            )}
+                            <span className="relative z-10">{slide.tab}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-              <p
-                data-hero-reveal
-                className="mt-5 max-w-[540px] text-[16px] sm:text-[18px] leading-[1.6] text-[#132B5E] font-medium"
-              >
-                {SITE_INFO.heroLead}
-              </p>
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={activeSlide.id}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+                        className="space-y-5"
+                      >
+                        <h1 className="font-serif text-[42px] sm:text-[56px] xl:text-[66px] font-extrabold leading-[1.04] tracking-[-0.038em] text-[#011D42]">
+                          <span className="block overflow-hidden">
+                            <span data-hero-line className="block">
+                              {activeSlide.line1}
+                            </span>
+                          </span>
+                          <span className="block overflow-hidden pt-1">
+                            <span data-hero-line className="block">
+                              {activeSlide.line2Prefix}{' '}
+                              <span
+                                data-hero-highlight
+                                className="font-editorial inline-block bg-[#FECE03] text-[#011D42] italic font-normal text-[1.12em] px-3.5 py-0.5 leading-[0.95] rounded-xl"
+                              >
+                                {activeSlide.highlight}
+                              </span>{' '}
+                              {activeSlide.line2Suffix}
+                            </span>
+                          </span>
+                        </h1>
 
-              {/* Hero CTAs */}
-              <div
-                data-hero-reveal
-                className="mt-7 sm:mt-8 flex flex-wrap items-center gap-3.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => openConsultation('Free 20-Min Strategy & Audit')}
-                  className="idm-press inline-flex items-center gap-2 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03] pl-5 pr-4 py-3.5 text-[14.5px] font-bold shadow-md transition-[background-color,transform] duration-150"
-                >
-                  <span>Book Free Growth Audit</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                </button>
+                        <p className="max-w-[520px] text-[17px] sm:text-[18.5px] leading-[1.58] text-[#132B5E] font-normal">
+                          {activeSlide.lead}
+                        </p>
+                      </motion.div>
+                    </AnimatePresence>
 
-                <a
-                  href={SITE_INFO.whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="idm-press inline-flex items-center gap-2 rounded-md bg-white hover:bg-[#FFFBEB] text-[#011D42] shadow-[var(--shadow-surface)] pl-4 pr-4.5 py-3.5 text-[14.5px] font-bold transition-[background-color,box-shadow,transform] duration-150"
-                >
-                  <MessageCircle className="h-4 w-4 text-[#011D42]" strokeWidth={2.1} aria-hidden="true" />
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
+                    <div
+                      data-hero-fade
+                      className="pt-1 flex flex-wrap items-center gap-3.5"
+                    >
+                      <MagneticWrap>
+                        <CornerButton
+                          variant="navy"
+                          onClick={() => openConsultation('Free 20-Min Strategy & Audit')}
+                          className="py-3.5 px-6 text-[14.5px]"
+                        >
+                          Book Free Growth Audit
+                        </CornerButton>
+                      </MagneticWrap>
 
-              {/* Clean Single-Line Proof Row */}
-              <div
-                data-hero-reveal
-                className="mt-6 inline-flex flex-wrap items-center gap-2.5 text-[13.5px] font-bold text-[#011D42]"
-              >
-                <div className="inline-flex items-center gap-1 rounded-md bg-[#FFF5BE] px-2.5 py-1">
-                  <Star className="h-4 w-4 fill-[#FECE03] text-[#011D42]" strokeWidth={2} aria-hidden="true" />
-                  <span className="tabular-nums">{SITE_INFO.ratingScore}</span>
-                </div>
-                <span>{SITE_INFO.reviewCount}</span>
-                <span aria-hidden="true" className="text-[#011D42]/30 hidden sm:inline">
-                  ·
-                </span>
-                <span className="hidden sm:inline text-[#132B5E]">Month-to-Month INR Retainers</span>
-              </div>
-            </div>
-
-            {/* Hero Right Column: Brand Mark & Growth Authority Panel (replaces deleted scroll canvas) */}
-            <div data-hero-reveal className="lg:col-span-5">
-              <div className="idm-card overflow-hidden p-6 sm:p-7">
-                <div className="rounded-xl bg-[#FAF8F5] px-6 py-7 flex flex-col items-center text-center ring-1 ring-[#011D42]/10">
-                  <img
-                    src="./idm-logo.png"
-                    alt="IDM Smart Tech Brand Emblem"
-                    className="h-24 sm:h-28 w-auto object-contain"
-                  />
-                  <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1 text-[12px] font-sans font-bold text-[#011D42] shadow-xs ring-1 ring-[#011D42]/12">
-                    <span className="h-2 w-2 rounded-full bg-[#FECE03] ring-1 ring-[#011D42]" />
-                    <span>Hyderabad &amp; Global Delivery</span>
-                  </span>
-                </div>
-
-                <div className="mt-5 space-y-2.5">
-                  <div className="flex items-center justify-between rounded-lg bg-[#FAF8F5] px-4 py-3">
-                    <span className="text-[14px] font-bold text-[#011D42]">GMB Speed Fixes</span>
-                    <span className="rounded-md bg-[#FFF5BE] px-2.5 py-0.5 text-[12.5px] font-bold text-[#011D42] tabular-nums">
-                      ₹2,999 · 24–48h
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-[#FAF8F5] px-4 py-3">
-                    <span className="text-[14px] font-bold text-[#011D42]">Local Maps Top 3</span>
-                    <span className="rounded-md bg-[#011D42] px-2.5 py-0.5 text-[12.5px] font-bold text-[#FECE03] tabular-nums">
-                      92% Success Rate
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-[#FAF8F5] px-4 py-3">
-                    <span className="text-[14px] font-bold text-[#011D42]">Full-Funnel Retainers</span>
-                    <span className="rounded-md bg-[#FFF5BE] px-2.5 py-0.5 text-[12.5px] font-bold text-[#011D42] tabular-nums">
-                      From ₹4,999/mo
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-2.5">
-                  <a
-                    href="#gmb-services"
-                    className="idm-press inline-flex items-center justify-center gap-1.5 rounded-md bg-[#FECE03] hover:bg-[#011D42] text-[#011D42] hover:text-[#FECE03] py-2.5 text-[13px] font-bold transition-[background-color,color,transform] duration-150"
-                  >
-                    <span>Fix My GMB</span>
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-                  </a>
-                  <a
-                    href="#packages"
-                    className="idm-press inline-flex items-center justify-center gap-1.5 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-white py-2.5 text-[13px] font-bold transition-[background-color,transform] duration-150"
-                  >
-                    <span>View INR Plans</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Unified Clean KPI Proof Bar */}
-          <div
-            data-hero-stats
-            className="mt-10 sm:mt-12 md:mt-14 idm-card p-5 sm:px-8 sm:py-7 grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 lg:divide-x lg:divide-[#011D42]/12"
-          >
-            {HERO_STATS.map((stat, idx) => (
-              <div
-                key={stat.label}
-                data-hero-stat
-                className={idx > 0 ? 'lg:pl-8' : ''}
-              >
-                <div
-                  data-stat-value
-                  data-target={stat.value}
-                  className="font-serif text-[30px] sm:text-[40px] font-bold leading-none text-[#011D42] tabular-nums"
-                >
-                  {stat.value}
-                </div>
-                <div className="mt-2 font-sans text-[12.5px] uppercase tracking-wider text-[#132B5E] font-bold">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* CLIENT PARTNERS BAND — Midnight Navy Anchor matching Logo */}
-        <section
-          aria-label="Client partners"
-          data-client-strip
-          className="w-full border-y-2 border-[#FECE03] bg-[#011D42] text-white py-8 md:py-10"
-        >
-          <div className="mx-auto max-w-[1240px] px-6 md:px-10">
-            <p className="text-center font-sans text-[12.5px] uppercase tracking-[0.14em] text-[#FECE03] font-bold mb-6">
-              Trusted by High-Growth Brands Across India &amp; Worldwide
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
-              {[...CLIENT_STRIP_ROW_1, ...CLIENT_STRIP_ROW_2].map((client) => (
-                <div
-                  key={client.id}
-                  data-client-item
-                  className="inline-flex items-center gap-2.5 text-white hover:text-[#FECE03] transition-colors duration-150"
-                >
-                  <GeometricEmblem emblem={client.emblem} className="h-4 w-4 text-[#FECE03]" />
-                  <span className="font-serif text-[17px] sm:text-[18px] font-bold tracking-tight">
-                    {client.name}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* QUICK GMB SPEED FIXES — Strictly Placed Directly Beneath Client Partners */}
-        <QuickGmbServices onOpenConsultation={openConsultation} />
-
-        {/* INTERACTIVE 20-SECOND GROWTH & FIX FINDER */}
-        <GrowthFinderBar onOpenConsultation={openConsultation} />
-
-        {/* OUR MISSION & PILLARS */}
-        <section
-          id="mission"
-          aria-label="Our Mission and Operating Principles"
-          className="mx-auto max-w-[1240px] px-6 md:px-10 py-16 md:py-24"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div className="lg:col-span-5 lg:sticky lg:top-28">
-              <p className="font-sans text-[12.5px] uppercase tracking-[0.09em] text-[#102D5E] font-bold">
-                Why IDM Exists
-              </p>
-              <h2 className="mt-2 font-serif text-[32px] sm:text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-[#011D42]">
-                Strategy first. Ship fast. Real growth.
-              </h2>
-              <p className="mt-4 text-[15.5px] leading-[1.65] text-[#132B5E] font-medium">
-                {MISSION_INTRO}
-              </p>
-            </div>
-
-            <div data-mission-card className="lg:col-span-7 idm-card p-6 sm:p-8 divide-y divide-[#011D42]/12">
-              {MISSION_PILLARS.map((pillar, idx) => {
-                const Icon = MISSION_ICONS[idx % MISSION_ICONS.length];
-                return (
-                  <div
-                    key={pillar.title}
-                    data-mission-pillar
-                    className={`flex items-start gap-4 ${
-                      idx === 0 ? 'pb-5' : idx === MISSION_PILLARS.length - 1 ? 'pt-5' : 'py-5'
-                    }`}
-                  >
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FFF5BE] text-[#011D42]">
-                      <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h3 className="font-serif text-[20px] font-bold text-[#011D42]">
-                        {pillar.title}
-                      </h3>
-                      <p className="mt-1 text-[14.5px] leading-[1.6] text-[#132B5E] font-medium">
-                        {pillar.description}
-                      </p>
+                      <a
+                        href={SITE_INFO.whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group idm-press inline-flex items-center gap-2 rounded-md border border-[#011D42]/18 bg-white hover:bg-[#FFFBEB] text-[#011D42] pl-4 pr-5 py-3.5 text-[14.5px] font-semibold transition-[background-color,border-color,transform] duration-150"
+                      >
+                        <MessageCircle className="h-4 w-4 text-[#011D42]" strokeWidth={1.85} aria-hidden="true" />
+                        <TextRoll label="Chat on WhatsApp" />
+                      </a>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
 
-        {/* WHY AMBITIOUS BRANDS SWITCH TO IDM */}
-        <AgencyComparison />
+                  {/* Right 6 Cols: Full-Bleed Real Photo + Floating Translucent Proof Pills */}
+                  <div className="lg:col-span-6">
+                    <TiltCard className="w-full">
+                      <div
+                        data-hero-visual
+                        className="relative w-full h-[340px] sm:h-[420px] lg:h-[470px] overflow-hidden rounded-3xl bg-[#EFECE5] shadow-[0_24px_56px_-18px_rgba(1,29,66,0.16)] ring-1 ring-[#011D42]/10"
+                      >
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.img
+                            key={activeSlide.image}
+                            data-hero-parallax
+                            src={activeSlide.image}
+                            alt={activeSlide.imageAlt}
+                            initial={{ opacity: 0.35, scale: 1.04 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0.35 }}
+                            transition={{ duration: 0.42, ease: [0.32, 0.72, 0, 1] }}
+                            className="h-full w-full object-cover object-top"
+                          />
+                        </AnimatePresence>
 
-        {/* SELECTED WORK — Metric-First Case Studies with Category Filter Tabs */}
-        <section
-          id="work"
-          aria-label="Selected Client Case Studies"
-          className="w-full border-y border-[#011D42]/12 bg-[#FFFFFF] py-16 md:py-24"
-        >
-          <div className="mx-auto max-w-[1240px] px-6 md:px-10">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 md:mb-12">
-              <div>
-                <p className="font-sans text-[12.5px] uppercase tracking-[0.09em] text-[#102D5E] font-bold">
-                  Verified Outcomes
-                </p>
-                <h2 className="mt-2 font-serif text-[32px] sm:text-[42px] font-bold leading-[1.12] tracking-[-0.02em] text-[#011D42]">
-                  Selected Client Results
-                </h2>
-              </div>
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#011D42]/45 via-[#011D42]/10 to-transparent"
+                        />
 
-              {/* Filter Tabs */}
-              <div
-                role="tablist"
-                aria-label="Filter projects by service category"
-                className="flex flex-wrap gap-1.5 rounded-lg bg-[#F3EFE8] p-1 self-start lg:self-auto ring-1 ring-[#011D42]/10"
-              >
-                {WORK_FILTERS.map((tab) => {
-                  const active = workFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      role="tab"
-                      type="button"
-                      aria-selected={active}
-                      onClick={() => handleFilterChange(tab.id)}
-                      className={`idm-press rounded-md px-3.5 py-2 text-[13px] font-bold transition-[background-color,color,transform] duration-150 ${
-                        active
-                          ? 'bg-[#011D42] text-[#FECE03] shadow-xs'
-                          : 'text-[#132B5E] hover:text-[#011D42]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3-Column Scannable Case Cards */}
-            <div
-              data-work-grid
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
-            >
-              {filteredProjects.map((project) => (
-                <div key={project.id} data-work-card className="group flex">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProject(project)}
-                    className="idm-card w-full p-6 text-left flex flex-col justify-between group-hover:-translate-y-1 bg-[#FAF8F5]"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-5">
-                        <span className="rounded-md bg-white px-2.5 py-1 font-sans text-[12px] font-bold text-[#011D42] ring-1 ring-[#011D42]/12">
-                          {project.category}
-                        </span>
-                        <span className="rounded-md bg-[#011D42] text-[#FECE03] px-2.5 py-1 font-sans text-[12px] font-extrabold tabular-nums">
-                          {project.metricBadge}
-                        </span>
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={`${activeSlide.id}-badges`}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 6 }}
+                            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+                            className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2.5"
+                          >
+                            {activeSlide.badges.map((badge) => (
+                              <div
+                                key={badge.label}
+                                className="inline-flex items-center gap-2 rounded-full bg-white/94 backdrop-blur-md px-4 py-2 shadow-md ring-1 ring-white/80"
+                              >
+                                <span className="h-2.5 w-2.5 rounded-full bg-[#FECE03] ring-1 ring-[#011D42]" />
+                                <span className="font-serif text-[14px] font-bold text-[#011D42] tabular-nums">
+                                  {badge.metric}
+                                </span>
+                                <span className="font-sans text-[12.5px] font-semibold text-[#132B5E]">
+                                  {badge.label}
+                                </span>
+                              </div>
+                            ))}
+                          </motion.div>
+                        </AnimatePresence>
                       </div>
+                    </TiltCard>
+                  </div>
+                </div>
+              </div>
+            </section>
 
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#FFF5BE] text-[#011D42] shrink-0">
-                          <GeometricEmblem emblem={project.emblem} className="h-5 w-5" />
-                        </span>
+            {/* CONTINUOUS REAL CLIENT LOGOS HORIZONTAL MARQUEE */}
+            <ClientLogoMarquee />
+
+            {/* 2. FREE 24-HOUR AUDIT BAR */}
+            <AuditCaptureBar variant="banner" />
+
+            {/* 3. QUICK GBP SOLUTIONS */}
+            <QuickGmbServices onOpenConsultation={openConsultation} />
+
+            {/* 4. SERVICES CAROUSEL */}
+            <ServicesCarousel
+              onNavigateService={(slug) => navigateToPath(`/services/${slug}`)}
+              onOpenServicesHub={() => navigateToPath('/services')}
+            />
+
+            {/* 5. INDUSTRIES WE SERVE */}
+            <IndustriesWeServe onOpenConsultation={openConsultation} />
+
+            {/* 6. SELECTED CLIENT WORK */}
+            <WorkShowcase
+              projects={SELECTED_WORK}
+              onSelectProject={(project) => setSelectedProject(project)}
+            />
+
+            {/* 7. TESTIMONIALS & BASELINE METRICS */}
+            <section
+              aria-label="Client testimonials and agency benchmarks"
+              className="w-full bg-[#FAF8F5] border-b border-[#011D42]/12 py-20 lg:py-28"
+            >
+              <TestimonialShutterCarousel />
+              <div className="mx-auto max-w-[1240px] px-6 md:px-10 mt-10">
+                <HeroMetricBaseline stats={HERO_STATS} />
+              </div>
+            </section>
+
+            {/* 8. GROWTH PACKAGES */}
+            <GrowthPackages onOpenConsultation={openConsultation} />
+
+            {/* 9. 3-STEP EXECUTION PROCESS */}
+            <section
+              id="approach"
+              aria-label="Our 3-Step Execution Methodology"
+              className="w-full bg-white border-b border-[#011D42]/12 py-20 lg:py-28"
+            >
+              <div className="mx-auto max-w-[1240px] px-6 md:px-10">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+                  <div>
+                    <h2 className="font-serif text-[32px] sm:text-[42px] font-semibold leading-[1.12] tracking-[-0.02em] text-[#011D42]">
+                      From audit to compounding growth
+                    </h2>
+                    <p className="mt-2.5 text-[15px] text-[#132B5E] font-medium max-w-md">
+                      Three focused stages from diagnosis to measurable scale.
+                    </p>
+                  </div>
+                </div>
+
+                <div data-approach-grid className="relative">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 1200 12"
+                    preserveAspectRatio="none"
+                    className="hidden md:block w-full h-3 mb-4 overflow-visible"
+                  >
+                    <line
+                      x1="0"
+                      y1="6"
+                      x2="1200"
+                      y2="6"
+                      stroke="rgba(1, 29, 66, 0.16)"
+                      strokeWidth="2"
+                      strokeDasharray="4 7"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      data-approach-svg-line
+                      d="M 0 6 L 1200 6"
+                      fill="none"
+                      stroke="#FECE03"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    {APPROACH_STEPS.map((step, index) => (
+                      <article
+                        key={step.title}
+                        data-approach-card
+                        className="idm-card bg-[#FAF8F5] p-6 sm:p-7 flex flex-col justify-between"
+                      >
                         <div>
-                          <h3 className="font-serif text-[21px] font-bold leading-snug text-[#011D42]">
-                            {project.name}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[12.5px] font-semibold text-[#011D42] tabular-nums">
+                              Step {index + 1}
+                            </span>
+                            <span className="font-mono text-[12px] font-medium text-[#2C4473]">
+                              {step.timing}
+                            </span>
+                          </div>
+
+                          <h3 className="mt-4 font-serif text-[22px] font-semibold text-[#011D42]">
+                            {step.title}
                           </h3>
-                          <p className="text-[13px] font-semibold text-[#132B5E]">
-                            {project.subtitle}
+
+                          <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[#132B5E]">
+                            {step.description}
                           </p>
                         </div>
-                      </div>
-
-                      <p className="mt-4 text-[14.5px] leading-[1.55] text-[#132B5E] font-medium">
-                        {project.shortImpact}
-                      </p>
-                    </div>
-
-                    <div className="mt-6 pt-4 border-t border-[#011D42]/12 flex items-center justify-between text-[13.5px] font-bold text-[#011D42]">
-                      <span>Inspect Case Study</span>
-                      <ArrowUpRight
-                        className="h-4 w-4 text-[#011D42] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        strokeWidth={2.2}
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </button>
+                      </article>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
-
-            {workFilter === 'all' && SELECTED_WORK.length > 6 && (
-              <div className="mt-8 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAllWork((prev) => !prev);
-                    requestAnimationFrame(() => ScrollTrigger.refresh());
-                  }}
-                  className="idm-press inline-flex items-center gap-2 rounded-md bg-[#FAF8F5] hover:bg-[#011D42] text-[#011D42] hover:text-[#FECE03] px-5 py-3 text-[13.5px] font-bold shadow-[var(--shadow-surface)] transition-[background-color,color,transform] duration-150"
-                >
-                  <span>
-                    {showAllWork
-                      ? 'Show 6 flagship results'
-                      : `View all ${SELECTED_WORK.length} client results`}
-                  </span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
-                </button>
               </div>
-            )}
-          </div>
-        </section>
+            </section>
 
-        {/* INR GROWTH PACKAGES */}
-        <GrowthPackages onOpenConsultation={openConsultation} />
-
-        {/* 3-STEP EXECUTION APPROACH */}
-        <section
-          id="approach"
-          aria-label="Our 3-Step Execution Methodology"
-          className="mx-auto max-w-[1240px] px-6 md:px-10 py-16 md:py-24"
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 md:mb-12">
-            <div>
-              <p className="font-sans text-[12.5px] uppercase tracking-[0.09em] text-[#102D5E] font-bold">
-                Execution Cadence
-              </p>
-              <h2 className="mt-2 font-serif text-[32px] sm:text-[42px] font-bold leading-[1.12] tracking-[-0.02em] text-[#011D42]">
-                From audit to compounding growth
-              </h2>
-            </div>
-
-            <p className="text-[15px] text-[#132B5E] font-medium max-w-sm">
-              Zero bloated onboarding. Every engagement follows a three-stage rollout.
-            </p>
-          </div>
-
-          <div data-approach-line className="h-[3px] w-full rounded-full bg-[#FECE03] mb-8" />
-
-          <div
-            data-approach-grid
-            className="grid grid-cols-1 md:grid-cols-3 gap-5"
-          >
-            {APPROACH_STEPS.map((step, index) => (
-              <article
-                key={step.title}
-                data-approach-card
-                className="idm-card p-6 sm:p-7 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center justify-center rounded-md bg-[#011D42] text-[#FECE03] px-2.5 py-1 font-sans text-[12px] font-bold tabular-nums">
-                      Step {index + 1}
-                    </span>
-                    <span className="rounded-md bg-[#FFF5BE] text-[#011D42] px-2.5 py-1 font-sans text-[12px] font-bold">
-                      {step.timing}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-4 font-serif text-[22px] font-bold text-[#011D42]">
-                    {step.title}
-                  </h3>
-
-                  <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[#132B5E] font-medium">
-                    {step.description}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* FAQ ACCORDION */}
-        <FaqAccordion />
-
-        {/* DUAL LEADERSHIP & FOUNDER QUOTE */}
-        <section
-          data-leadership-section
-          aria-label="Agency Leadership"
-          className="mx-auto max-w-[1240px] px-6 md:px-10 pb-16 md:pb-24"
-        >
-          <div className="rounded-xl bg-[#011D42] text-white shadow-[var(--shadow-navy-elevated)] p-8 md:p-10 mb-8 text-center">
-            <blockquote className="mx-auto max-w-3xl font-serif italic text-[22px] sm:text-[28px] leading-[1.35] text-white font-semibold">
-              {SITE_INFO.founderQuote}
-            </blockquote>
-            <p className="mt-4 font-sans text-[12.5px] uppercase tracking-[0.12em] text-[#FECE03] font-bold">
-              {SITE_INFO.founderName} &amp; {SITE_INFO.coFounderName} · Hyderabad
-            </p>
-          </div>
-
-          <div data-leader-grid className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {LEADERSHIP.map((leader) => {
-              const isSanvika = leader.name.toLowerCase().includes('sanvika');
-              return (
-                <article
-                  key={leader.name}
-                  data-leader-card
-                  className="idm-card p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-5"
-                >
-                  {isSanvika ? (
-                    <div className="h-16 w-16 rounded-full overflow-hidden shrink-0 outline outline-1 -outline-offset-1 outline-black/10 ring-2 ring-[#FECE03]">
-                      <img
-                        src="./sanvika-avatar.png"
-                        alt={leader.name}
-                        className="h-full w-full object-cover object-top"
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#011D42] text-[#FECE03] font-serif text-[20px] font-bold ring-2 ring-[#FECE03]">
-                      RG
-                    </div>
-                  )}
-
-                  <div>
-                    <h3 className="font-serif text-[21px] font-bold text-[#011D42]">
-                      {leader.name}
-                    </h3>
-                    <p className="font-sans text-[12.5px] font-bold uppercase tracking-wider text-[#102D5E] mt-0.5">
-                      {leader.role}
-                    </p>
-                    <p className="mt-2.5 text-[14.5px] leading-[1.55] text-[#132B5E] font-medium">
-                      {leader.bio}
-                    </p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+            {/* 10. FAQ ACCORDION */}
+            <FaqAccordion />
+          </>
+        )}
       </main>
 
-      {/* DARK NAVY FOOTER */}
+      {/* LIGHT WARM LINEN FOOTER */}
       <footer
         id="contact"
-        className="relative z-10 w-full bg-[#051633] text-white border-t-4 border-t-[#FECE03]"
+        className="relative z-10 w-full bg-[#F3EFE8] text-[#011D42] border-t-4 border-t-[#FECE03]"
       >
         <div className="mx-auto max-w-[1240px] px-6 md:px-10 pt-14 pb-28 sm:py-16 sm:pb-24">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/15">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[#011D42]/12">
             {/* Brand Column */}
-            <div className="md:col-span-5 space-y-4">
-              <BrandLogo variant="dark-badge" size="md" showWordmark showTagline />
-              <p className="max-w-sm text-[15px] leading-[1.65] text-[#F5F2EC] font-medium">
+            <div className="md:col-span-4 space-y-4">
+              <BrandLogo variant="light" size="md" showWordmark showTagline />
+              <p className="max-w-sm text-[15px] leading-[1.65] text-[#132B5E]">
                 Performance marketing, Google Maps authority, conversion software, and AI workflows engineered for measurable revenue.
               </p>
 
@@ -827,82 +853,198 @@ export function App() {
                   href={SITE_INFO.whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="idm-press inline-flex items-center gap-2 rounded-md bg-[#FECE03] hover:bg-white text-[#011D42] pl-3.5 pr-4 py-2.5 text-[13.5px] font-bold transition-[background-color,transform] duration-150"
+                  className="idm-press inline-flex items-center gap-2 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03] pl-3.5 pr-4 py-2.5 text-[13.5px] font-semibold transition-[background-color,transform] duration-150"
                 >
-                  <MessageCircle className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
-                  <span>WhatsApp Us</span>
+                  <MessageCircle className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                  <span>WhatsApp us</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => openConsultation('Footer Consultation Request')}
-                  className="idm-press inline-flex items-center gap-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white pl-4 pr-3.5 py-2.5 text-[13.5px] font-bold transition-[background-color,transform] duration-150"
+                  className="idm-press inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-[#FFFBEB] text-[#011D42] ring-1 ring-[#011D42]/15 pl-4 pr-3.5 py-2.5 text-[13.5px] font-semibold transition-[background-color,transform] duration-150"
                 >
-                  <span>Schedule Audit</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                  <span>Schedule audit</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
             {/* Direct Navigation */}
-            <div className="md:col-span-3 space-y-3">
-              <h3 className="font-sans text-[12.5px] uppercase tracking-[0.12em] text-[#FECE03] font-bold">
-                Quick Links
+            <div className="md:col-span-2 space-y-3">
+              <h3 className="font-sans text-[13px] text-[#011D42] font-bold">
+                Quick links
               </h3>
-              <ul className="space-y-2.5 text-[14.5px] text-[#F5F2EC] font-medium">
+              <ul className="space-y-2.5 text-[14.5px] text-[#132B5E]">
                 <li>
-                  <a href="#gmb-services" className="hover:text-[#FECE03] transition-colors">
-                    GMB Speed Fixes
+                  <a
+                    href="#gmb-services"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToHomeSection('#gmb-services');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
+                    GBP Solutions
                   </a>
                 </li>
                 <li>
-                  <a href="#comparison" className="hover:text-[#FECE03] transition-colors">
-                    Why IDM Smart Tech
+                  <a
+                    href="#all-services"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToHomeSection('#all-services');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
+                    Full-Stack Services
                   </a>
                 </li>
                 <li>
-                  <a href="#work" className="hover:text-[#FECE03] transition-colors">
+                  <a
+                    href="#work"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToHomeSection('#work');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
                     Client Case Studies
                   </a>
                 </li>
                 <li>
-                  <a href="#packages" className="hover:text-[#FECE03] transition-colors">
+                  <a
+                    href="#packages"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToHomeSection('#packages');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
                     INR Growth Packages
                   </a>
                 </li>
                 <li>
-                  <a href="#faq" className="hover:text-[#FECE03] transition-colors">
+                  <a
+                    href="#faq"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToHomeSection('#faq');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
                     Common Questions
                   </a>
                 </li>
               </ul>
             </div>
 
-            {/* Contact Details */}
-            <div className="md:col-span-4 space-y-3">
-              <h3 className="font-sans text-[12.5px] uppercase tracking-[0.12em] text-[#FECE03] font-bold">
-                Hyderabad Headquarters
+            {/* Dedicated Service Pages */}
+            <div className="md:col-span-3 space-y-3">
+              <h3 className="font-sans text-[13px] text-[#011D42] font-bold">
+                Specialized services
               </h3>
-              <ul className="space-y-3 text-[14.5px] text-[#F5F2EC] font-medium">
+              <ul className="space-y-2.5 text-[14.5px] text-[#132B5E]">
+                <li>
+                  <a
+                    href="#/services"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToPath('/services');
+                    }}
+                    className="hover:text-[#011D42] transition-colors font-semibold text-[#011D42] underline decoration-[#FECE03] decoration-2 underline-offset-4"
+                  >
+                    All Services →
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#/services/local-seo"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToPath('/services/local-seo');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
+                    Local SEO &amp; Maps
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#/services/ai-seo"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToPath('/services/ai-seo');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
+                    AI SEO &amp; LLMO Search
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#/services/google-ads"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToPath('/services/google-ads');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
+                    Google &amp; Meta Ads
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#/services/lead-generation"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToPath('/services/lead-generation');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
+                    Lead Generation Systems
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#/services/web-development"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToPath('/services/web-development');
+                    }}
+                    className="hover:text-[#011D42] transition-colors"
+                  >
+                    Web, Apps &amp; AI Automation
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Contact Details */}
+            <div className="md:col-span-3 space-y-3">
+              <h3 className="font-sans text-[13px] text-[#011D42] font-bold">
+                Hyderabad headquarters
+              </h3>
+              <ul className="space-y-3 text-[14.5px] text-[#132B5E]">
                 <li className="flex items-start gap-2.5">
-                  <MapPin className="h-4 w-4 text-[#FECE03] shrink-0 mt-1" strokeWidth={2.1} aria-hidden="true" />
+                  <MapPin className="h-4 w-4 text-[#011D42] shrink-0 mt-1" strokeWidth={1.85} aria-hidden="true" />
                   <a
                     href={SITE_INFO.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#FECE03] transition-colors leading-[1.55]"
+                    className="hover:text-[#011D42] transition-colors leading-[1.55]"
                   >
                     {SITE_INFO.addressFull}
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 text-[#FECE03] shrink-0" strokeWidth={2.1} aria-hidden="true" />
-                  <a href={SITE_INFO.phoneHref} className="hover:text-[#FECE03] transition-colors tabular-nums">
+                  <Phone className="h-4 w-4 text-[#011D42] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                  <a href={SITE_INFO.phoneHref} className="hover:text-[#011D42] transition-colors tabular-nums">
                     {SITE_INFO.phoneDisplay}
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 text-[#FECE03] shrink-0" strokeWidth={2.1} aria-hidden="true" />
-                  <a href={`mailto:${SITE_INFO.email}`} className="hover:text-[#FECE03] transition-colors">
+                  <Mail className="h-4 w-4 text-[#011D42] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                  <a href={`mailto:${SITE_INFO.email}`} className="hover:text-[#011D42] transition-colors">
                     {SITE_INFO.email}
                   </a>
                 </li>
@@ -910,24 +1052,24 @@ export function App() {
             </div>
           </div>
 
-          <div className="pt-7 pr-16 sm:pr-72 lg:pr-80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13.5px] text-[#F5F2EC]">
-            <div className="flex items-center gap-2 font-medium">
-              <CheckCircle2 className="h-4 w-4 text-[#FECE03]" strokeWidth={2.1} aria-hidden="true" />
+          <div className="pt-7 pr-16 sm:pr-72 lg:pr-80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13.5px] text-[#132B5E]">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-[#011D42]" strokeWidth={1.85} aria-hidden="true" />
               <span>© {new Date().getFullYear()} {SITE_INFO.brand}. All rights reserved.</span>
             </div>
 
-            <div className="flex items-center gap-5 font-semibold">
+            <div className="flex items-center gap-5 font-medium">
               <button
                 type="button"
                 onClick={() => setLegalTab('privacy')}
-                className="hover:text-[#FECE03] transition-colors"
+                className="hover:text-[#011D42] transition-colors"
               >
                 Privacy Policy
               </button>
               <button
                 type="button"
                 onClick={() => setLegalTab('terms')}
-                className="hover:text-[#FECE03] transition-colors"
+                className="hover:text-[#011D42] transition-colors"
               >
                 Terms of Engagement
               </button>
@@ -936,7 +1078,7 @@ export function App() {
         </div>
       </footer>
 
-      {/* Floating Bantaram Sanvika 3D Avatar Widget */}
+      {/* Floating Bantaram Sanvika Widget */}
       <FounderAvatarWidget onOpenConsultation={openConsultation} />
 
       {/* Lazy Dialogs */}

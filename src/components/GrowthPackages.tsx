@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Check, MessageCircle, ChevronDown, Star, ArrowRight } from 'lucide-react';
+import { Check, MessageCircle, ChevronDown } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { GROWTH_PACKAGES, type GrowthPackageItem } from '../data/idmContent';
-import { BrandLogo } from './BrandLogo';
+import { SpotlightCard } from './MotionPrimitives';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsapSetup';
 
 interface GrowthPackagesProps {
@@ -15,28 +16,28 @@ export function GrowthPackages({ onOpenConsultation }: GrowthPackagesProps) {
   useGSAP(
     () => {
       gsap.from('[data-packages-header]', {
-        y: 12,
-        opacity: 0.85,
-        duration: 0.35,
-        ease: 'expo.out',
+        y: 18,
+        opacity: 0,
+        duration: 0.5,
+        ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 97%',
+          start: 'top 88%',
           once: true,
         },
       });
 
       gsap.from('[data-package-card]', {
-        y: 16,
-        opacity: 0.85,
-        duration: 0.38,
-        stagger: 0.05,
-        ease: 'expo.out',
+        y: 22,
+        opacity: 0,
+        duration: 0.52,
+        stagger: 0.08,
+        ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: '[data-packages-grid]',
-          start: 'top 97%',
+          start: 'top 88%',
           once: true,
         },
       });
@@ -60,106 +61,92 @@ export function GrowthPackages({ onOpenConsultation }: GrowthPackagesProps) {
       ref={sectionRef}
       id="packages"
       aria-label="Growth Packages and INR Retainers"
-      className="w-full border-y border-[#011D42]/12 bg-[#F3EFE8] py-16 md:py-24"
+      className="w-full border-b border-[#011D42]/12 bg-[#F3EFE8] py-20 lg:py-28"
     >
-      <div className="mx-auto max-w-[1240px] px-6 md:px-10">
-        {/* Header */}
+      <div className="mx-auto max-w-[1360px] px-6 md:px-10">
+        {/* Clean Editorial Header */}
         <div
           data-packages-header
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-12"
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#011D42]/14"
         >
           <div>
-            <p className="font-sans text-[12.5px] uppercase tracking-[0.09em] text-[#102D5E] font-bold">
-              Transparent INR Plans
-            </p>
-            <h2 className="mt-2 font-serif text-[32px] sm:text-[42px] font-bold leading-[1.12] tracking-[-0.02em] text-[#011D42]">
+            <span className="font-mono text-[12px] font-semibold text-[#2C4473] tracking-wide">
+              Monthly Retainers
+            </span>
+            <h2 className="mt-2 font-serif text-[36px] sm:text-[48px] font-semibold leading-[1.06] tracking-[-0.025em] text-[#011D42]">
               Predictable Growth Packages
             </h2>
+            <p className="mt-3 text-[15.5px] leading-[1.6] text-[#132B5E] max-w-xl">
+              Month-to-month INR retainers with full account ownership.
+            </p>
           </div>
-
-          <p className="max-w-[400px] text-[15px] leading-[1.6] text-[#132B5E] font-medium">
-            Month-to-month retainers priced in INR. Full account ownership and weekly KPI accountability included.
-          </p>
+          <div className="font-mono text-[12.5px] font-medium text-[#2C4473] shrink-0">
+            Zero long-term lock-ins
+          </div>
         </div>
 
-        {/* 4-Tier Grid */}
+        {/* 4 Sculpted Rounded Pricing Cards */}
         <div
           data-packages-grid
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mt-10 items-stretch"
         >
           {GROWTH_PACKAGES.map((pkg) => {
             const isPopular = Boolean(pkg.isPopular);
             const showExtra = Boolean(expandedScopes[pkg.id]);
 
             return (
-              <div key={pkg.id} data-package-card className="group flex">
+              <div
+                key={pkg.id}
+                data-package-card
+                className="group flex"
+              >
+                <SpotlightCard
+                  tone="light"
+                  className="w-full flex rounded-2xl"
+                >
                 <article
-                  className={`relative flex flex-col justify-between w-full rounded-xl p-6 transition-[transform,box-shadow] duration-200 ease-out group-hover:-translate-y-1 ${
+                  className={`relative flex flex-col justify-between w-full rounded-2xl p-7 sm:p-8 transition-[box-shadow,transform] duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:-translate-y-0.5 ${
                     isPopular
-                      ? 'bg-[#011D42] text-white shadow-[var(--shadow-navy-elevated)]'
-                      : 'idm-card text-[#011D42]'
+                      ? 'bg-[#FFFBEB] text-[#011D42] ring-2 ring-[#011D42] shadow-[var(--shadow-surface-hover)] z-10'
+                      : 'idm-card bg-white text-[#011D42]'
                   }`}
                 >
-                  {isPopular && (
-                    <div className="inline-flex self-start items-center gap-1.5 rounded-md bg-[#FECE03] text-[#011D42] px-2.5 py-1 text-[12px] font-sans uppercase tracking-wider font-extrabold mb-3">
-                      <Star className="h-3.5 w-3.5 fill-[#011D42]" strokeWidth={2} aria-hidden="true" />
-                      <span>Most Popular</span>
-                    </div>
-                  )}
-
                   <div>
-                    <h3
-                      className={`font-serif text-[22px] font-bold leading-[1.2] ${
-                        isPopular ? 'text-white' : 'text-[#011D42]'
-                      }`}
-                    >
-                      {pkg.name}
-                    </h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-serif text-[23px] font-semibold leading-[1.2] text-[#011D42]">
+                        {pkg.name}
+                      </h3>
+                      {isPopular && (
+                        <span className="rounded-sm bg-[#FECE03] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#011D42] shrink-0">
+                          Recommended
+                        </span>
+                      )}
+                    </div>
 
-                    <p
-                      className={`mt-1.5 text-[14px] leading-[1.45] font-medium ${
-                        isPopular ? 'text-[#F5F2EC]' : 'text-[#132B5E]'
-                      }`}
-                    >
+                    <p className="mt-2 text-[14px] leading-[1.45] font-medium text-[#2C4473]">
                       {pkg.targetFit}
                     </p>
 
-                    {/* INR Price */}
-                    <div
-                      className={`mt-4 pb-4 border-b flex items-baseline gap-1.5 ${
-                        isPopular ? 'border-white/18' : 'border-[#011D42]/12'
-                      }`}
-                    >
-                      <span
-                        className={`font-serif text-[34px] font-bold tracking-tight tabular-nums ${
-                          isPopular ? 'text-[#FECE03]' : 'text-[#011D42]'
-                        }`}
-                      >
+                    {/* Tabular INR Price */}
+                    <div className="mt-5 pb-5 border-b border-[#011D42]/12 flex items-baseline gap-1.5">
+                      <span className="font-serif text-[38px] font-semibold tracking-tight tabular-nums leading-none text-[#011D42]">
                         {pkg.priceInr}
                       </span>
-                      <span
-                        className={`text-[13px] font-sans font-semibold ${
-                          isPopular ? 'text-[#FFF5BE]' : 'text-[#132B5E]'
-                        }`}
-                      >
+                      <span className="text-[12.5px] font-mono text-[#2C4473]">
                         {pkg.billingPeriod}
                       </span>
                     </div>
 
                     {/* Top 3 Outcomes */}
                     <ul className="mt-5 space-y-2.5">
-                      {pkg.highlights.map((feat, idx) => (
+                      {pkg.highlights.map((feat, i) => (
                         <li
-                          key={idx}
-                          className={`flex items-start gap-2.5 text-[14px] leading-[1.45] font-semibold ${
-                            isPopular ? 'text-white' : 'text-[#011D42]'
-                          }`}
+                          key={i}
+                          className="flex items-start gap-2.5 text-[14px] leading-[1.45] font-medium text-[#011D42]"
                         >
                           <Check
-                            className={`h-4 w-4 shrink-0 mt-0.5 ${
-                              isPopular ? 'text-[#FECE03]' : 'text-[#011D42]'
-                            }`}
-                            strokeWidth={2.3}
+                            className="h-4 w-4 shrink-0 mt-0.5 text-[#011D42]"
+                            strokeWidth={2}
                             aria-hidden="true"
                           />
                           <span>{feat}</span>
@@ -170,54 +157,55 @@ export function GrowthPackages({ onOpenConsultation }: GrowthPackagesProps) {
                     {/* Inline Progressive Deliverables */}
                     {pkg.extraDeliverables.length > 0 && (
                       <div className="mt-4">
-                        {showExtra && (
-                          <ul
-                            className={`mb-3 rounded-lg p-3 space-y-2 ${
-                              isPopular
-                                ? 'bg-white/10'
-                                : 'bg-[#FAF8F5] border border-[#011D42]/10'
-                            }`}
-                          >
-                            {pkg.extraDeliverables.map((extra, idx) => (
-                              <li
-                                key={idx}
-                                className={`flex items-start gap-2 text-[13px] leading-[1.4] font-medium ${
-                                  isPopular ? 'text-[#F5F2EC]' : 'text-[#011D42]'
+                        <AnimatePresence initial={false}>
+                          {showExtra && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
+                              onAnimationComplete={() => ScrollTrigger.refresh()}
+                              className="overflow-hidden mb-3"
+                            >
+                              <ul
+                                className={`rounded-xl p-3.5 space-y-2 border border-[#011D42]/10 ${
+                                  isPopular ? 'bg-white' : 'bg-[#FAF8F5]'
                                 }`}
                               >
-                                <Check
-                                  className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${
-                                    isPopular ? 'text-[#FECE03]' : 'text-[#011D42]'
-                                  }`}
-                                  strokeWidth={2.2}
-                                  aria-hidden="true"
-                                />
-                                <span>{extra}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                                {pkg.extraDeliverables.map((extra, i) => (
+                                  <li
+                                    key={i}
+                                    className="flex items-start gap-2 text-[13px] leading-[1.4] font-medium text-[#011D42]"
+                                  >
+                                    <Check
+                                      className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#011D42]"
+                                      strokeWidth={2}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{extra}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
 
                         <button
                           type="button"
                           onClick={() => toggleScope(pkg.id)}
                           aria-expanded={showExtra}
-                          className={`inline-flex items-center gap-1.5 text-[13px] font-bold transition-colors py-1 ${
-                            isPopular
-                              ? 'text-[#FECE03] hover:text-white'
-                              : 'text-[#102D5E] hover:text-[#011D42]'
-                          }`}
+                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#102D5E] hover:text-[#011D42] transition-colors py-1"
                         >
                           <span>
                             {showExtra
                               ? 'Show less'
-                              : `+ ${pkg.extraDeliverables.length} more deliverables`}
+                              : '+ View more details'}
                           </span>
                           <ChevronDown
                             className={`h-3.5 w-3.5 transition-transform duration-200 ${
                               showExtra ? 'rotate-180' : ''
                             }`}
-                            strokeWidth={2.2}
+                            strokeWidth={2}
                             aria-hidden="true"
                           />
                         </button>
@@ -225,69 +213,33 @@ export function GrowthPackages({ onOpenConsultation }: GrowthPackagesProps) {
                     )}
                   </div>
 
-                  {/* Single Primary CTA + Inline Scope Link */}
-                  <div
-                    className={`mt-6 pt-4 border-t flex flex-col items-center gap-2.5 ${
-                      isPopular ? 'border-white/18' : 'border-[#011D42]/12'
-                    }`}
-                  >
+                  {/* Primary Action + Secondary Custom Scope */}
+                  <div className="mt-7 pt-5 border-t border-[#011D42]/12 flex flex-col items-center gap-2.5">
                     <a
                       href={getWhatsAppHref(pkg)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`idm-press w-full inline-flex items-center justify-center gap-2 rounded-md pl-3.5 pr-4 py-3 text-[13.5px] font-bold shadow-xs transition-[background-color,color,transform] duration-150 ${
-                        isPopular
-                          ? 'bg-[#FECE03] hover:bg-white text-[#011D42]'
-                          : 'bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03]'
-                      }`}
+                      className="idm-press w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#011D42] hover:bg-[#102D5E] text-[#FECE03] pl-3.5 pr-4 py-3 text-[13.5px] font-semibold transition-[background-color,color,transform] duration-150"
                     >
-                      <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={2.1} aria-hidden="true" />
-                      <span>Book {pkg.id === 'pro' ? 'Pro Plan' : 'This Plan'}</span>
+                      <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                      <span>Book {pkg.id === 'pro' ? 'Pro Plan' : 'this plan'}</span>
                     </a>
 
                     {onOpenConsultation && (
                       <button
                         type="button"
                         onClick={() => onOpenConsultation(pkg.name)}
-                        className={`text-[13px] font-bold py-1 underline decoration-2 underline-offset-4 transition-colors ${
-                          isPopular
-                            ? 'text-[#FFF5BE] hover:text-white decoration-[#FECE03]'
-                            : 'text-[#132B5E] hover:text-[#011D42] decoration-[#FECE03]'
-                        }`}
+                        className="text-[13px] font-semibold py-1 text-[#132B5E] hover:text-[#011D42] underline decoration-[#FECE03] decoration-2 underline-offset-4 transition-colors"
                       >
                         Discuss custom scope
                       </button>
                     )}
                   </div>
                 </article>
+                </SpotlightCard>
               </div>
             );
           })}
-        </div>
-
-        {/* Enterprise Custom Banner */}
-        <div className="mt-8 idm-card p-6 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
-            <BrandLogo variant="light" size="md" className="hidden sm:inline-flex" />
-            <div>
-              <h3 className="font-serif text-[20px] text-[#011D42] font-bold">
-                Multi-location brand or custom ERP scope?
-              </h3>
-              <p className="mt-0.5 text-[14.5px] text-[#132B5E] font-medium">
-                Dedicated growth squads for hospital chains, real estate developers, and enterprise software.
-              </p>
-            </div>
-          </div>
-
-          <a
-            href="https://wa.me/918519837818?text=Hi%20Sanvika%2C%20I%20need%20a%20custom%20enterprise%20quote%20for%20my%20business"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="idm-press shrink-0 inline-flex items-center gap-1.5 rounded-md bg-[#FECE03] hover:bg-[#011D42] text-[#011D42] hover:text-[#FECE03] pl-4 pr-3.5 py-3 text-[13.5px] font-bold transition-[background-color,color,transform] duration-150"
-          >
-            <span>Get Custom Quote</span>
-            <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-          </a>
         </div>
       </div>
     </section>

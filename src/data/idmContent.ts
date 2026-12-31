@@ -136,6 +136,45 @@ export const HERO_STATS: StatItem[] = [
   { value: '12+ yrs', label: 'Operator Craft' },
 ];
 
+export interface RealClientItem {
+  id: string;
+  name: string;
+  sector: string;
+  monogram: string;
+  logoSrc?: string;
+  logoKind?: 'wordmark' | 'mark';
+  logoBg?: 'light' | 'dark';
+}
+
+/**
+ * Public client brand roster drawn from IDM Smart Tech client accounts.
+ * Strictly brand names & sectors only — zero private contact or billing data.
+ */
+export const REAL_CLIENTS: RealClientItem[] = [
+  { id: 'raymond', name: 'Raymond', sector: 'Apparel & Retail', monogram: 'RM', logoSrc: './client-logos/raymond.svg', logoKind: 'wordmark' },
+  { id: 'neoskin', name: 'NeoSkin Kondapur', sector: 'Skin & Aesthetic', monogram: 'NS', logoSrc: './client-logos/neoskin.png', logoKind: 'wordmark' },
+  { id: 'krishna-sai-dental', name: 'Krishna Sai Dental', sector: 'Dental Care', monogram: 'KD', logoSrc: './client-logos/krishna-sai-dental.png', logoKind: 'wordmark' },
+  { id: 'hotel-aiva', name: 'Hotel Aiva', sector: 'Hospitality', monogram: 'HA', logoSrc: './client-logos/hotel-aiva.png', logoKind: 'mark' },
+  { id: 'fortune-real-estate', name: 'Fortune Real Estate', sector: 'Real Estate', monogram: 'FR', logoSrc: './client-logos/fortune-real-estate.png', logoKind: 'wordmark', logoBg: 'dark' },
+  { id: 'journey-wheels', name: 'Journey Wheels', sector: 'Car & Bike Rentals', monogram: 'JW', logoSrc: './client-logos/journey-wheels.png', logoKind: 'mark' },
+  { id: 'giftow', name: 'Giftow', sector: 'Gifting & Retail', monogram: 'GT', logoSrc: './client-logos/giftow.png', logoKind: 'wordmark' },
+  { id: 'cake-xpress', name: 'Cake Xpress', sector: 'Bakery & D2C', monogram: 'CX', logoSrc: './client-logos/cake-xpress.png', logoKind: 'mark' },
+  { id: 'manea-salon', name: 'Manea The Salon', sector: 'Beauty & Wellness', monogram: 'MS', logoSrc: './client-logos/manea-salon.png', logoKind: 'mark' },
+  { id: 'respiheal', name: 'Respiheal', sector: 'Healthcare', monogram: 'RH', logoSrc: './client-logos/respiheal.png', logoKind: 'wordmark' },
+  { id: '7hills-tattooz', name: '7 Hills Tattooz', sector: 'Creative Studio', monogram: '7H', logoSrc: './client-logos/7hills-tattooz.png', logoKind: 'mark', logoBg: 'dark' },
+  { id: 'vihaa-banquets', name: 'Vihaa Elite Banquets', sector: 'Events & Venues', monogram: 'VE' },
+  { id: 'vmobi-tech', name: 'Vmobi Tech', sector: 'Mobile & Tech', monogram: 'VT' },
+  { id: 'wow-branding', name: 'Wow Branding', sector: 'Signage & Print', monogram: 'WB' },
+  { id: 'dolphin-ro', name: 'Dolphin RO Systems', sector: 'Water Tech', monogram: 'DR' },
+  { id: 'gsa-projects', name: 'GSA Projects', sector: 'Infrastructure', monogram: 'GP' },
+  { id: 'power-rmc', name: 'Power RMC', sector: 'Construction', monogram: 'PR' },
+  { id: 'plug-go-ev', name: 'Plug&Go EV Charging', sector: 'EV Mobility', monogram: 'EV' },
+  { id: 'royal-sofa', name: 'Royal Sofa', sector: 'Home Furnishings', monogram: 'RS' },
+  { id: 'sudantha-dental', name: 'Sudantha Dental Care', sector: 'Healthcare', monogram: 'SD' },
+  { id: 'visakha-polymers', name: 'Visakha Polymers', sector: 'Manufacturing', monogram: 'VP' },
+  { id: 'yes-drive', name: 'Yes Drive Cars', sector: 'Mobility', monogram: 'YD' },
+];
+
 export const CLIENT_STRIP_ROW_1: { id: string; name: string; emblem: EmblemKey }[] = [
   { id: 'aureon-health', name: 'Aureon Health', emblem: 'aureon' },
   { id: 'nordlys-retail', name: 'Nordlys Retail', emblem: 'nordlys' },
@@ -156,13 +195,13 @@ export const GROWTH_FINDER_OPTIONS: GrowthFinderOption[] = [
     label: 'GMB Suspended',
     shortTag: 'Recovery',
     recommendedTitle: 'GMB Profile Reinstatement',
-    priceInr: '₹2,999',
+    priceInr: 'Custom Quote',
     timeline: '3–5 Business Days',
     outcomeSummary:
       'Forensic policy cleanup, document dossier prep, and direct appeal escalation to restore suspended listings cleanly.',
     proofBullets: ['Policy violation audit', 'Official appeal filing', 'Rank protection shield'],
     whatsappMessage:
-      'Hi IDM Smart Tech, my Google Business Profile is suspended. I need Reinstatement support (₹2,999).',
+      'Hi IDM Smart Tech, my Google Business Profile is suspended. I need Reinstatement support.',
     consultationTopic: 'GMB Profile Reinstatement',
   },
   {
@@ -170,13 +209,13 @@ export const GROWTH_FINDER_OPTIONS: GrowthFinderOption[] = [
     label: 'Stuck Video Verify',
     shortTag: 'Fast Fix',
     recommendedTitle: 'GMB Video Verification',
-    priceInr: '₹2,999',
+    priceInr: 'Custom Quote',
     timeline: '24–48 Hours',
     outcomeSummary:
       'Pre-shoot signage check and live recording guidance aligned with Google’s 2026 verification checklist.',
     proofBullets: ['1-on-1 rehearsal call', 'Proof & signage check', 'Re-attempt guarantee'],
     whatsappMessage:
-      'Hi IDM Smart Tech, I need urgent assistance with GMB Video Verification (₹2,999).',
+      'Hi IDM Smart Tech, I need urgent assistance with GMB Video Verification.',
     consultationTopic: 'GMB Video Verification',
   },
   {
@@ -195,7 +234,7 @@ export const GROWTH_FINDER_OPTIONS: GrowthFinderOption[] = [
   },
   {
     id: 'scale-leads',
-    label: 'Need 3x Inbound Leads',
+    label: 'Scale to 3x Leads',
     shortTag: 'Full Stack',
     recommendedTitle: 'Pro Plan — Growth & Leads',
     priceInr: '₹16,999 / mo',
@@ -478,7 +517,7 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
       'Fast-track re-attempt guarantee',
     ],
     whatsappMessage:
-      'Hi IDM Smart Tech, I need urgent assistance with GMB Video Verification (₹2,999).',
+      'Hi IDM Smart Tech, I need urgent assistance with GMB Video Verification.',
   },
   {
     id: 'profile-reinstatement',
@@ -495,7 +534,7 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
       'Listing restoration & rank safeguard',
     ],
     whatsappMessage:
-      'Hi IDM Smart Tech, my Google Business Profile is suspended. I need Reinstatement support (₹2,999).',
+      'Hi IDM Smart Tech, my Google Business Profile is suspended. I need Reinstatement support.',
   },
   {
     id: 'profile-creation',
@@ -512,7 +551,7 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
       'Guided verification to live status',
     ],
     whatsappMessage:
-      'Hi IDM Smart Tech, I want to create and optimize a New Google Business Profile (₹4,000).',
+      'Hi IDM Smart Tech, I want to create and optimize a New Google Business Profile.',
   },
   {
     id: 'number-update',
@@ -529,7 +568,7 @@ export const POPULAR_GMB_SERVICES: GmbServiceItem[] = [
       'Live click-to-call verification on Maps',
     ],
     whatsappMessage:
-      'Hi IDM Smart Tech, my phone number is stuck under review on GMB. I need the Number Update fix (₹2,999).',
+      'Hi IDM Smart Tech, my phone number is stuck under review on GMB. I need the Number Update fix.',
   },
 ];
 

@@ -1,5 +1,5 @@
 interface BrandLogoProps {
-  /** 'light' places the logo on light milky surfaces; 'dark-badge' frames it in a crisp milky-white badge on dark navy surfaces */
+  /** 'light' places the logo on milky surfaces; 'dark-badge' frames it in a crisp milky seal on navy surfaces */
   variant?: 'light' | 'dark-badge';
   size?: 'xs' | 'sm' | 'md' | 'lg';
   showWordmark?: boolean;
@@ -30,7 +30,7 @@ export function BrandLogo({
           SIZE_MAP[size]
         } ${
           isDarkSurface
-            ? 'rounded-lg bg-[#FAF8F5] p-1.5 shadow-sm ring-1 ring-[#FECE03]/80'
+            ? 'rounded-lg bg-[#FAF8F5] p-1.5 shadow-xs ring-1 ring-[#FECE03]/75'
             : 'rounded-lg bg-[#FAF8F5] p-1 shadow-xs ring-1 ring-[#011D42]/12'
         }`}
       >
@@ -44,7 +44,7 @@ export function BrandLogo({
       {showWordmark && (
         <span className="flex flex-col leading-none">
           <span
-            className={`font-serif text-[19px] sm:text-[21px] font-bold tracking-[-0.015em] ${
+            className={`font-serif text-[19px] sm:text-[21px] font-bold tracking-[-0.025em] ${
               isDarkSurface ? 'text-white' : 'text-[#011D42]'
             }`}
           >
@@ -55,11 +55,11 @@ export function BrandLogo({
           </span>
           {showTagline && (
             <span
-              className={`mt-1 font-sans text-[12px] tracking-[0.08em] uppercase font-bold ${
+              className={`mt-1 font-sans text-[12px] font-semibold tracking-normal ${
                 isDarkSurface ? 'text-[#FECE03]' : 'text-[#132B5E]'
               }`}
             >
-              Growth &amp; Tech
+              Growth &amp; technology
             </span>
           )}
         </span>
