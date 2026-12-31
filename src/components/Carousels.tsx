@@ -19,7 +19,7 @@ import {
   type ServiceCategoryGroup,
 } from '../data/servicesData';
 import { gsap, useGSAP } from '../lib/gsapSetup';
-import { HighlightGrid, SpotlightCard } from './MotionPrimitives';
+import { HighlightGrid, SpotlightCard, TiltCard } from './MotionPrimitives';
 
 const SERVICE_FILTER_GROUPS: ServiceCategoryGroup[] = [
   'All',
@@ -223,6 +223,7 @@ export function ServicesCarousel({
                 data-highlight-item
                 className="snap-start shrink-0 w-[86%] sm:w-[46%] lg:w-[31.5%] flex"
               >
+                <TiltCard className="w-full flex">
                 <SpotlightCard className="w-full flex rounded-2xl">
                 <article
                   onClick={() => onNavigateService(srv.slug)}
@@ -235,24 +236,25 @@ export function ServicesCarousel({
                     }
                   }}
                   aria-label={`Open ${srv.shortName} landing page`}
-                  className="idm-card group flex flex-col justify-between w-full rounded-2xl bg-white cursor-pointer overflow-hidden transition-[background-color,box-shadow,transform] duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5"
+                  className="idm-card relative group flex flex-col justify-between w-full rounded-2xl bg-white cursor-pointer overflow-hidden transition-[background-color,box-shadow,transform] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1"
                 >
                   <div>
-                    <div className="overflow-hidden border-b border-[#011D42]/8 bg-[#EFECE5]">
+                    <div className="relative overflow-hidden border-b border-[#011D42]/8 bg-[#EFECE5]">
                       <img
                         src={getServiceEditorialImage(srv)}
                         alt={srv.shortName}
-                        className="w-full aspect-[16/10] object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03]"
+                        className="w-full aspect-[16/10] object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06]"
                         loading="lazy"
                       />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#011D42]/28 to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-90"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-[#FECE03]/95 backdrop-blur-xs px-3 py-1 font-sans text-[11.5px] font-bold text-[#011D42] shadow-xs ring-1 ring-[#011D42]/10">
+                        {srv.categoryGroup}
+                      </span>
                     </div>
                     <div className="p-6">
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="rounded-sm bg-[#FFF5BE] px-2.5 py-1 font-sans text-[12px] font-semibold text-[#011D42]">
-                          {srv.categoryGroup}
-                        </span>
-                      </div>
-
                       <h3 className="font-serif text-[22px] font-semibold leading-[1.22] text-[#011D42]">
                         {srv.shortName}
                       </h3>
@@ -260,19 +262,39 @@ export function ServicesCarousel({
                       <p className="mt-2.5 text-[14.5px] leading-[1.58] text-[#132B5E] line-clamp-2">
                         {srv.heroLead}
                       </p>
+
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {srv.capabilities.slice(0, 2).map((cap) => (
+                          <span
+                            key={cap.title}
+                            className="rounded-md bg-[#FAF8F5] px-2.5 py-1 text-[11.5px] font-semibold text-[#132B5E] ring-1 ring-[#011D42]/10"
+                          >
+                            {cap.title}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
                   <div className="mx-6 mb-5 pt-3 border-t border-[#011D42]/10 flex items-center justify-between text-[13px] font-semibold text-[#011D42]">
                     <span>Explore service</span>
-                    <ArrowUpRight
-                      className="h-4 w-4 text-[#011D42] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#F3EFE8] text-[#011D42] transition-[background-color,color,transform] duration-200 group-hover:bg-[#011D42] group-hover:text-[#FECE03] group-hover:translate-x-0.5">
+                      <ArrowUpRight
+                        className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </span>
                   </div>
+
+                  {/* Animated Sun Yellow Bottom Sweep Line */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left scale-x-0 bg-[#FECE03] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-x-100"
+                  />
                 </article>
                 </SpotlightCard>
+                </TiltCard>
               </div>
             ))}
           </div>

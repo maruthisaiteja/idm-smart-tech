@@ -52,7 +52,7 @@ export function FaqAccordion() {
       ref={sectionRef}
       id="faq"
       aria-label="Frequently Asked Questions"
-      className="w-full bg-[#FAF8F5] py-20 lg:py-28"
+      className="w-full bg-white py-20 lg:py-28"
     >
       <div className="mx-auto max-w-[1240px] px-6 md:px-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">

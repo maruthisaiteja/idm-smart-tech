@@ -9,7 +9,7 @@ import {
   TECH_STACK_GROUPS,
   type ServiceCategoryGroup,
 } from '../data/servicesData';
-import { CornerButton, HighlightGrid } from './MotionPrimitives';
+import { CornerButton, HighlightGrid, SpotlightCard, TiltCard } from './MotionPrimitives';
 
 interface ServicesHubPageProps {
   onBackHome: () => void;
@@ -35,23 +35,19 @@ export function ServicesHubPage({
 
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('[data-hub-card]', {
-          y: 20,
-          opacity: 0,
-          duration: 0.48,
-          stagger: 0.05,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '[data-hub-grid]',
-            start: 'top 90%',
-            once: true,
-          },
-        });
+      gsap.from('[data-hub-card]', {
+        y: 20,
+        opacity: 0,
+        duration: 0.48,
+        stagger: 0.05,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '[data-hub-grid]',
+          start: 'top 90%',
+          once: true,
+        },
       });
-      return () => mm.revert();
     },
     { scope: rootRef }
   );
@@ -189,59 +185,65 @@ export function ServicesHubPage({
 
         <div data-hub-grid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map((srv) => (
-            <article
-              key={srv.slug}
-              data-hub-card
-              onClick={() => onSelectService(srv.slug)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectService(srv.slug);
-                }
-              }}
-              className="idm-card group rounded-2xl bg-white flex flex-col justify-between cursor-pointer overflow-hidden transition-[box-shadow,transform] duration-240 hover:-translate-y-0.5"
-            >
-              <div>
-                <div className="overflow-hidden border-b border-[#011D42]/8 bg-[#EFECE5]">
-                  <img
-                    src={getServiceEditorialImage(srv)}
-                    alt={srv.shortName}
-                    className="w-full aspect-[16/10] object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03]"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="p-6">
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="rounded-sm bg-[#FFF5BE] px-2.5 py-1 text-[12px] font-semibold text-[#011D42]">
-                      {srv.categoryGroup}
-                    </span>
+            <TiltCard key={srv.slug} className="flex">
+              <SpotlightCard className="w-full flex rounded-2xl">
+                <article
+                  data-hub-card
+                  onClick={() => onSelectService(srv.slug)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectService(srv.slug);
+                    }
+                  }}
+                  className="idm-card relative group w-full rounded-2xl bg-white flex flex-col justify-between cursor-pointer overflow-hidden transition-[box-shadow,transform] duration-250 hover:-translate-y-1"
+                >
+                  <div>
+                    <div className="relative overflow-hidden border-b border-[#011D42]/8 bg-[#EFECE5]">
+                      <img
+                        src={getServiceEditorialImage(srv)}
+                        alt={srv.shortName}
+                        className="w-full aspect-[16/10] object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.05]"
+                        loading="lazy"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-[#FECE03]/95 px-3 py-1 text-[11.5px] font-bold text-[#011D42] shadow-xs ring-1 ring-[#011D42]/10">
+                        {srv.categoryGroup}
+                      </span>
+                    </div>
+                    <div className="p-6">
+                      <h3 className="font-serif text-[22px] font-semibold text-[#011D42]">
+                        {srv.shortName}
+                      </h3>
+                      <p className="mt-2 text-[14.5px] leading-[1.58] text-[#132B5E]">
+                        {srv.heroLead}
+                      </p>
+
+                      <ul className="mt-4 space-y-1.5 border-t border-[#011D42]/10 pt-3">
+                        {srv.capabilities.slice(0, 3).map((cap) => (
+                          <li key={cap.title} className="flex items-center gap-2 text-[13px] font-medium text-[#011D42]">
+                            <Check className="h-3.5 w-3.5 text-[#011D42] shrink-0" strokeWidth={2} aria-hidden="true" />
+                            <span>{cap.title}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
 
-                  <h3 className="font-serif text-[22px] font-semibold text-[#011D42]">
-                    {srv.shortName}
-                  </h3>
-                  <p className="mt-2 text-[14.5px] leading-[1.58] text-[#132B5E]">
-                    {srv.heroLead}
-                  </p>
-
-                <ul className="mt-4 space-y-1.5 border-t border-[#011D42]/10 pt-3">
-                  {srv.capabilities.slice(0, 3).map((cap) => (
-                    <li key={cap.title} className="flex items-center gap-2 text-[13px] font-medium text-[#011D42]">
-                      <Check className="h-3.5 w-3.5 text-[#011D42] shrink-0" strokeWidth={2} aria-hidden="true" />
-                      <span>{cap.title}</span>
-                    </li>
-                  ))}
-                </ul>
-                </div>
-              </div>
-
-              <div className="mx-6 mb-5 pt-3 border-t border-[#011D42]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#011D42]">
-                <span>Open landing page</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </div>
-            </article>
+                  <div className="mx-6 mb-5 pt-3 border-t border-[#011D42]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#011D42]">
+                    <span>Open landing page</span>
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#F3EFE8] text-[#011D42] transition-[background-color,color,transform] duration-200 group-hover:bg-[#011D42] group-hover:text-[#FECE03]">
+                      <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left scale-x-0 bg-[#FECE03] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-x-100"
+                  />
+                </article>
+              </SpotlightCard>
+            </TiltCard>
           ))}
         </div>
       </section>

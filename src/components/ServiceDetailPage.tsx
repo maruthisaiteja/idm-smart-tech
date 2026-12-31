@@ -16,7 +16,7 @@ import {
   type ServiceLandingPage,
 } from '../data/servicesData';
 import { SITE_INFO } from '../data/idmContent';
-import { CornerButton, HighlightGrid } from './MotionPrimitives';
+import { CornerButton, HighlightGrid, SpotlightCard, TiltCard } from './MotionPrimitives';
 
 interface ServiceDetailPageProps {
   service: ServiceLandingPage;
@@ -39,32 +39,28 @@ export function ServiceDetailPage({
 
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('[data-detail-hero]', {
-          y: 18,
-          opacity: 0,
-          duration: 0.55,
-          stagger: 0.08,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-        });
-
-        gsap.from('[data-detail-cap]', {
-          y: 20,
-          opacity: 0,
-          duration: 0.45,
-          stagger: 0.05,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '[data-detail-caps]',
-            start: 'top 88%',
-            once: true,
-          },
-        });
+      gsap.from('[data-detail-hero]', {
+        y: 18,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
       });
-      return () => mm.revert();
+
+      gsap.from('[data-detail-cap]', {
+        y: 20,
+        opacity: 0,
+        duration: 0.45,
+        stagger: 0.05,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '[data-detail-caps]',
+          start: 'top 88%',
+          once: true,
+        },
+      });
     },
     { scope: rootRef, dependencies: [service.slug] }
   );
@@ -171,13 +167,15 @@ export function ServiceDetailPage({
           </div>
 
           <div data-detail-hero className="lg:col-span-4 space-y-4">
-            <div className="group overflow-hidden rounded-2xl bg-[#EFECE5] shadow-[var(--shadow-surface)] ring-1 ring-[#011D42]/10">
-              <img
-                src={getServiceEditorialImage(service)}
-                alt={`${service.shortName} studio visual`}
-                className="w-full aspect-[16/10] object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03]"
-              />
-            </div>
+            <TiltCard>
+              <div className="group overflow-hidden rounded-2xl bg-[#EFECE5] shadow-[var(--shadow-surface-hover)] ring-1 ring-[#011D42]/10">
+                <img
+                  src={getServiceEditorialImage(service)}
+                  alt={`${service.shortName} studio visual`}
+                  className="w-full aspect-[16/10] object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.04]"
+                />
+              </div>
+            </TiltCard>
 
             <div className="rounded-2xl bg-white text-[#011D42] border border-[#011D42]/10 shadow-[var(--shadow-surface)] p-6 sm:p-7">
               <div className="font-mono text-[12px] font-semibold text-[#2C4473]">At a glance</div>
@@ -241,27 +239,28 @@ export function ServiceDetailPage({
         <div data-detail-caps>
         <HighlightGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {service.capabilities.map((cap, idx) => (
-            <article
-              key={cap.title}
-              data-detail-cap
-              data-highlight-item
-              className="relative z-10 idm-card p-6 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="font-mono text-[12px] font-semibold text-[#2C4473] tabular-nums">
-                    0{idx + 1}
-                  </span>
-                  <Check className="h-4 w-4 text-[#011D42]" strokeWidth={2} aria-hidden="true" />
+            <SpotlightCard key={cap.title} className="flex rounded-xl">
+              <article
+                data-detail-cap
+                data-highlight-item
+                className="relative z-10 idm-card w-full p-6 flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="font-mono text-[12px] font-semibold text-[#2C4473] tabular-nums">
+                      0{idx + 1}
+                    </span>
+                    <Check className="h-4 w-4 text-[#011D42]" strokeWidth={2} aria-hidden="true" />
+                  </div>
+                  <h3 className="font-serif text-[19px] font-semibold text-[#011D42]">
+                    {cap.title}
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.55] text-[#132B5E]">
+                    {cap.description}
+                  </p>
                 </div>
-                <h3 className="font-serif text-[19px] font-semibold text-[#011D42]">
-                  {cap.title}
-                </h3>
-                <p className="mt-2 text-[14px] leading-[1.55] text-[#132B5E]">
-                  {cap.description}
-                </p>
-              </div>
-            </article>
+              </article>
+            </SpotlightCard>
           ))}
         </HighlightGrid>
         </div>

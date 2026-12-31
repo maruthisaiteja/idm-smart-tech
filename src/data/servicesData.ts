@@ -27,31 +27,7 @@ export interface ServiceLandingPage {
 }
 
 export function getServiceEditorialImage(service: Pick<ServiceLandingPage, 'slug' | 'categoryGroup'>): string {
-  switch (service.slug) {
-    case 'local-seo':
-    case 'search-engine-optimization':
-      return './local-maps-radar.jpg';
-    case 'ai-seo':
-    case 'ai-automation':
-      return './ai-systems-visual.jpg';
-    case 'google-ads':
-    case 'lead-generation':
-      return './paid-media-funnel.jpg';
-    case 'social-media-marketing':
-    case 'social-media-management':
-    case 'content-marketing':
-    case 'email-marketing':
-      return './content-social-studio.jpg';
-    case 'web-development':
-    case 'mobile-apps':
-    case 'software-crm-erp':
-      return './web-mobile-engineering.jpg';
-    default:
-      if (service.categoryGroup === 'Search & Growth') return './local-maps-radar.jpg';
-      if (service.categoryGroup === 'Paid Media & Leads') return './paid-media-funnel.jpg';
-      if (service.categoryGroup === 'Content & Social') return './content-social-studio.jpg';
-      return './web-mobile-engineering.jpg';
-  }
+  return `./services/${service.slug}.jpg`;
 }
 
 export interface FullStackPillar {
